@@ -5,23 +5,25 @@ description: >-
   or issue) when product changes are still uncommitted. Proposes commit message
   and file list, HITL approve-commit / revise, then git commit only. Never push
   or open a pull request — create-pr owns that. Also use after update-docs when
-  residual docs files remain uncommitted.
+  residual docs files remain uncommitted, and during the human-pr-review Loop
+  when draft comments left the tree dirty.
 disable-model-invocation: true
 ---
 
 # Propose Commit
 
 Human-gated product commit after engineer-review. Implements the design in
-`docs/superpowers/specs/2026-09-08-propose-commit-after-review-design.md`.
+`docs/superpowers/specs/2026-09-08-propose-commit-after-review-design.md` and
+`docs/superpowers/specs/2026-11-27-human-pr-review-after-draft-design.md`.
 
 ## When to Use
 
-- After engineer-review (or multi-repo-supervisor) has produced a **settled** report for this pipeline run, and skill **`local-diff-review-gate`** has finished (or skipped clean / missing-plugin)
-- Again on the full path after `update-docs` if intentional files remain uncommitted (after a residual `local-diff-review-gate` when the tree is dirty)
+- After engineer-review (or multi-repo-supervisor) has produced a **settled** report for this pipeline run
+- Again on the full path after `update-docs` if intentional files remain uncommitted
+- Again during the `human-pr-review-gate` Loop when draft comments left the tree dirty (before push updates the draft)
 - Not from `finish-plan` review-surface
-- Not as a substitute for Pipeline finale
+- Not as a substitute for Pipeline finale or for skill `human-pr-review-gate`
 - Not for kit self-edits outside a consumer product pipeline unless the human is running this skill on purpose
-- **Never** immediately after Teach-review miss `no_miss` (or after `teach-review` / `project_secret` capture) without `local-diff-review-gate` in between
 
 ## Preconditions
 
@@ -31,16 +33,15 @@ All required:
 2. An engineer-review report for **this run** is settled (no blocking open clarifications that the pipeline treats as not ready to continue).
 3. `repo → branch` map from the handoff, or a resolvable current feature branch.
 4. `plan_path` when known (implementation plan or issue fix plan). If the handoff has `plan_path: none` (fast brief only), use synthetic path `runs/<feature-branch-name>` as the plan path argument to gate helpers.
-5. **Local Diff Review gate green return** before any commit proposal: skill `local-diff-review-gate` must have returned `next_skill: propose-commit` for the current dirty set (every dirty repo human `approve-diff`, or run-log `skipped-clean` / `skipped-missing-plugin` only — no pending Loop). Jumping here while the gate returned `next_skill: engineer-review` (Local Diff `comment` applied, Loop pending) is **forbidden**. If `git diff HEAD` or `git diff --cached` is non-empty in any target repo and the gate has **not** returned `next_skill: propose-commit` this turn: **stop**, invoke skill `local-diff-review-gate` first, and do **not** propose a commit message or ask `approve-commit`.
 
 If any fail: **stop** and say which precondition is missing. Do not commit. Do not ask Propose commit.
 
 ## Spine
 
-0. **Gate check (before any proposal text):** confirm precondition 5. If unmet → hand control to `local-diff-review-gate` and exit this skill until it returns.
 1. For each `repo → branch` in the map (or the single current repo):
    - `git -C <repo> status` / `git diff` / `git diff --cached`
    - Build the intentional file list. **Never** `git add -A` or `git add .`.
+   - If both working tree and index are clean for every target repo: skip quietly (no Propose commit ask); hand off to the caller.
 2. Propose in chat (full words per `plain-language-chat`):
    - Commit message (match recent conventional style in that repo; default `fix:` when ambiguous for bug work, `feat:` only for new capability)
    - Per-repo file list to stage
@@ -70,9 +71,9 @@ One human gate may cover the whole proposal set for the run. Skip repos with a c
 ## Hard rules
 
 - Never commit without a settled engineer-review report for this run **and** `approve-commit`.
-- Never ask `approve-commit` (or paste a commit proposal) until skill `local-diff-review-gate` has settled this turn when the tree is dirty — **including** right after Teach-review miss `no_miss`. Jumping from `no_miss` to Propose commit is an orchestration error.
-- Never treat `approve-diff` as `approve-commit`, or the reverse.
-- Never push. Never `gh pr create` / `gh pr ready`. Never merge.
+- Never treat `approve-pr` as `approve-commit`, or the reverse.
+- Never require skill `human-pr-review-gate` or Local Diff before this skill — the human draft look is **after** `create-pr` opens the draft.
+- Never push. Never `gh pr create` / `gh pr ready`. Never open or update a **draft** pull request — skill `create-pr` owns draft create. Never merge.
 - Never commit on the default branch.
 - Never `git add -A` / `git add .`.
 - Nested implementers must not have already committed; if the branch is unexpectedly ahead with no `commit-approved` marker, stop and ask — do not invent history rewrites.

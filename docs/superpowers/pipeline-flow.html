@@ -587,19 +587,11 @@
             <span class="open-detail">details →</span>
           </div>
           <div class="cycle-chip">↺ Needs clarification → same review</div>
-          <div class="connector"><span class="edge-label">settled + teach-review miss</span></div>
-          <div class="node hitl" tabindex="0" data-go="local-diff-review-gate" data-stage="local-diff-review-gate" data-layer="review" role="button">
-            <div class="kind">7a · HITL Local Diff</div>
-            <div class="label">local-diff-review-gate</div>
-            <div class="hint"><code>approve-diff</code> / <code>comment</code> · Local Git Changes after engineer-review</div>
-            <span class="open-detail">details →</span>
-          </div>
-          <div class="cycle-chip">↺ <code>comment</code> Loop → engineer-review → miss → Local Diff until <code>approve-diff</code></div>
-          <div class="connector"><span class="edge-label">approve-diff</span></div>
+          <div class="connector"><span class="edge-label">settled (no pipeline miss)</span></div>
           <div class="node hitl" tabindex="0" data-go="propose-commit" data-stage="propose-commit" data-layer="review" role="button">
-            <div class="kind">7b · HITL commit gate</div>
+            <div class="kind">7a · HITL commit gate</div>
             <div class="label">propose-commit</div>
-            <div class="hint"><code>approve-commit</code> / <code>revise</code> · git commit only, never push</div>
+            <div class="hint"><code>approve-commit</code> / <code>revise</code> · git commit only · never push · never draft PR</div>
             <span class="open-detail">details →</span>
           </div>
         </div>
@@ -1006,7 +998,7 @@
           <div class="step-num">1</div>
           <div class="step-body auto">
             <h3>review-surface (thin orientation, not Local Diff canvas)</h3>
-            <p>Checkout the feature branch in each open folder. <code>SetActiveBranch</code> — the client’s diff / pull request tab. <strong>Not</strong> <code>create-pr</code>, <strong>not</strong> a GitHub pull request, <strong>not</strong> the later <code>local-diff-review-gate</code> (Local Git Changes after engineer-review; Local Diff Review plugin canvas optional). When the branch has <strong>0 commits ahead of base</strong>, the tab may be empty — summarize the <strong>uncommitted</strong> working tree in chat (<code>git status</code> / <code>git diff</code>) if helpful. After you answer this gate, engineer-review starts; then Teach-review miss; then <code>local-diff-review-gate</code> → Loop on <code>comment</code> until <code>approve-diff</code> → <code>propose-commit</code>, docs, then create-pr.</p>
+            <p>Checkout the feature branch in each open folder. <code>SetActiveBranch</code> — the client’s diff / pull request tab. <strong>Not</strong> <code>create-pr</code>, <strong>not</strong> a GitHub pull request, <strong>not</strong> the later <code>human-pr-review-gate</code> (Files changed on the draft after engineer-review; Human pull request review plugin canvas optional). When the branch has <strong>0 commits ahead of base</strong>, the tab may be empty — summarize the <strong>uncommitted</strong> working tree in chat (<code>git status</code> / <code>git diff</code>) if helpful. After you answer this gate, engineer-review starts (no pipeline Teach-review miss); then <code>propose-commit</code> (never opens a draft), docs, then <code>create-pr</code> (draft → <code>human-pr-review-gate</code> → Teach-review miss → finale).</p>
           </div>
         </div>
         <div class="step">
@@ -1112,64 +1104,64 @@
         <div class="step">
           <div class="step-num">5</div>
           <div class="step-body hitl">
-            <h3>Teach-review miss → local-diff-review-gate</h3>
-            <p>After a validated report: HITL <code>miss</code> / <code>project_secret</code> / <code>no_miss</code>. Then skill <code>local-diff-review-gate</code> — <strong>Local Git Changes</strong> (<code>approve-diff</code> / <code>comment</code>); Local Diff Review plugin canvas optional. <strong>Loop:</strong> <code>comment</code> applies notes and re-dispatches engineer-review (and miss again), then local-diff-review-gate until <code>approve-diff</code>. <code>no_miss</code> does not skip this gate.</p>
+            <h3>propose-commit → create-pr (draft → human-pr-review-gate → miss)</h3>
+            <p>On a pipeline run after a validated report: <strong>no</strong> Teach-review miss here. Invoke <code>propose-commit</code> (commit only — never opens a draft), then docs when on the full path, then <code>create-pr</code>. Inside <code>create-pr</code>: draft → <code>human-pr-review-gate</code> (<code>approve-pr</code> / <code>comment</code> on Files changed) → Teach-review miss → Pipeline finale. <strong>Loop</strong> on <code>comment</code> until <code>approve-pr</code>.</p>
           </div>
         </div>
       </div>
       <div class="nav-next">
         <button type="button" data-go="review-gate">← review-gate</button>
-        <button type="button" class="primary" data-go="local-diff-review-gate">Next: local-diff-review-gate →</button>
+        <button type="button" class="primary" data-go="propose-commit">Next: propose-commit →</button>
       </div>
     </section>
 
     <!-- LOCAL-DIFF-REVIEW-GATE -->
-    <section id="view-local-diff-review-gate" class="view" hidden>
+    <section id="view-human-pr-review-gate" class="view" hidden>
       <button type="button" class="back" data-go="overview">← Overview</button>
-      <h2 class="view-title">7a. local-diff-review-gate</h2>
-      <p class="view-desc">HITL <em>after</em> engineer-review and Teach-review miss — not at <code>review-gate</code>. Shows dirty changes via Cursor <strong>Local Git Changes</strong> (<code>SetActiveBranch</code>). Plugin <code>local-diff-review</code> / skill <code>review-local-diff</code> is optional opt-in only. Never commits, pushes, or opens a pull request inside this gate.</p>
+      <h2 class="view-title">human-pr-review-gate</h2>
+      <p class="view-desc">HITL <em>after</em> <code>create-pr</code> opens a <strong>draft</strong> pull request — not before <code>propose-commit</code>. Primary surface: Cursor / GitHub <strong>Files changed</strong> on that draft (<code>SetActiveBranch</code>). No Local Diff canvas. Never commits, pushes, marks ready, or merges inside this gate. <code>propose-commit</code> never opens the draft.</p>
       <div class="detail-flow">
         <div class="step">
           <div class="step-num">1</div>
           <div class="step-body auto">
             <h3>When</h3>
-            <p>Pipeline only (full, <code>--fast</code>, issue). Skip when the working tree is clean. Missing Local Diff Review plugin is fine — default surface is Local Git Changes. Manual <code>/lgt-engineer-review</code> does not auto-start this gate.</p>
+            <p>Pipeline only (full, <code>--fast</code>, issue), after draft URLs exist inside <code>create-pr</code>. Manual <code>/lgt-engineer-review</code> does not auto-start this gate.</p>
           </div>
         </div>
         <div class="step">
           <div class="step-num">2</div>
           <div class="step-body hitl">
-            <h3>HITL Local Diff Review gate</h3>
+            <h3>HITL Human pull request review gate</h3>
             <div class="branches">
               <div class="branch">
-                <span class="token ok">approve-diff</span>
-                <div class="then">Continue to <code>propose-commit</code> (happy path)</div>
+                <span class="token ok">approve-pr</span>
+                <div class="then">Continue to Teach-review miss, then Pipeline finale</div>
               </div>
               <div class="branch">
                 <span class="token">comment</span>
-                <div class="then"><strong>Loop:</strong> apply chat notes (optional plugin canvas) → re-dispatch <code>csp-engineer-reviewer</code> → Teach-review miss → this gate again<small>until <code>approve-diff</code></small></div>
+                <div class="then"><strong>Loop:</strong> apply chat notes → <code>propose-commit</code> if dirty → push → engineer-review (no miss) → this gate again<small>until <code>approve-pr</code></small></div>
               </div>
             </div>
           </div>
         </div>
       </div>
       <div class="nav-next">
-        <button type="button" data-go="review">← engineer-review</button>
-        <button type="button" class="primary" data-go="propose-commit">Next: propose-commit →</button>
+        <button type="button" data-go="create-pr">← create-pr</button>
+        <button type="button" class="primary" data-go="create-pr">Next: Teach-review miss → finale</button>
       </div>
     </section>
 
     <!-- PROPOSE-COMMIT -->
     <section id="view-propose-commit" class="view" hidden>
       <button type="button" class="back" data-go="overview">← Overview</button>
-      <h2 class="view-title">7b. propose-commit</h2>
-      <p class="view-desc">HITL <em>after</em> settled engineer-review and Teach-review miss. First skill <code>local-diff-review-gate</code> (<code>approve-diff</code> / <code>comment</code>), then proposes commit message + file list; the human answers <code>approve-commit</code> or <code>revise</code>. <code>no_miss</code> does <strong>not</strong> skip Local Diff Review. Settled Local Diff means the gate returned green <code>next_skill: propose-commit</code> (human <code>approve-diff</code>, or run-log <code>skipped-clean</code> / <code>skipped-missing-plugin</code>) — not while a <code>comment</code> Loop is pending (<code>next_skill: engineer-review</code>) until <code>approve-diff</code>. Only <code>git commit</code> — never push or a GitHub pull request. Writes <code>.cursor/gates/commit-approved/&lt;slug&gt;</code>. On the full path continue to <code>update-docs</code>; if uncommitted files remain after docs — run <code>local-diff-review-gate</code> again, then a second <code>propose-commit</code>, then <code>create-pr</code>.</p>
+      <h2 class="view-title">7a. propose-commit</h2>
+      <p class="view-desc">HITL <em>after</em> settled engineer-review (no pipeline Teach-review miss here). Proposes commit message + file list; the human answers <code>approve-commit</code> or <code>revise</code>. Only <code>git commit</code> — <strong>never</strong> push and <strong>never</strong> open a draft pull request (<code>create-pr</code> owns the draft). Writes <code>.cursor/gates/commit-approved/&lt;slug&gt;</code>. On the full path continue to <code>update-docs</code>; if uncommitted files remain after docs — a residual <code>propose-commit</code>, then <code>create-pr</code>.</p>
       <div class="detail-flow">
         <div class="step">
           <div class="step-num">1</div>
           <div class="step-body auto">
             <h3>Preconditions</h3>
-            <p>Feature branch (not default). Settled engineer-review report. Settled <code>local-diff-review-gate</code> for dirty tree. Intentional file list — never <code>git add -A</code>. Never jump from <code>no_miss</code> straight to <code>approve-commit</code>.</p>
+            <p>Feature branch (not default). Settled engineer-review report. Intentional file list — never <code>git add -A</code>. No human-pr gate before this skill.</p>
           </div>
         </div>
         <div class="step">
@@ -1192,12 +1184,12 @@
           <div class="step-num">3</div>
           <div class="step-body auto">
             <h3>Handoff</h3>
-            <p>Full path → <code>update-docs</code>. Fast / issue → <code>create-pr</code>. Residual dirty tree after docs → <code>local-diff-review-gate</code> + another <code>propose-commit</code>.</p>
+            <p>Full path → <code>update-docs</code>. Fast / issue → <code>create-pr</code>. Residual dirty tree after docs → another <code>propose-commit</code>, then <code>create-pr</code> (draft → human-pr-review-gate → miss → finale).</p>
           </div>
         </div>
       </div>
       <div class="nav-next">
-        <button type="button" data-go="local-diff-review-gate">← local-diff-review-gate</button>
+        <button type="button" data-go="review">← engineer-review</button>
         <button type="button" class="primary" data-go="update-docs">Next: Update Docs →</button>
       </div>
     </section>
@@ -1249,18 +1241,25 @@
     <!-- CREATE-PR -->
     <section id="view-create-pr" class="view" hidden>
       <button type="button" class="back" data-go="overview">← Overview</button>
-      <h2 class="view-title">9. create-pr · Pipeline finale</h2>
-      <p class="view-desc">Always draft first. Then one HITL. Never merge. <code>ready</code> / <code>ready_jira</code> with a key → Jira <code>review</code> only after all PRs merge and CI succeeds.</p>
+      <h2 class="view-title">9. create-pr · draft, human review, miss, finale</h2>
+      <p class="view-desc">Always draft first (<code>propose-commit</code> never opens it). Then <code>human-pr-review-gate</code>, Teach-review miss, then Pipeline finale. Never merge. <code>ready</code> / <code>ready_jira</code> with a key → Jira <code>review</code> only after all PRs merge and CI succeeds.</p>
       <div class="detail-flow">
         <div class="step">
           <div class="step-num">1–7</div>
           <div class="step-body auto">
             <h3>Draft PR</h3>
-            <p>Commit/push + <code>gh pr create --draft</code> (or reuse existing). Multi-repo — one PR per changed repository.</p>
+            <p>Push + <code>gh pr create --draft</code> (or reuse existing). Multi-repo — one PR per changed repository. Does not invent product commits.</p>
           </div>
         </div>
         <div class="step">
           <div class="step-num">8</div>
+          <div class="step-body hitl">
+            <h3>human-pr-review-gate then Teach-review miss</h3>
+            <p><code>approve-pr</code> / <code>comment</code> on Files changed. Loop on <code>comment</code>. After <code>approve-pr</code>, Teach-review miss, then Pipeline finale.</p>
+          </div>
+        </div>
+        <div class="step">
+          <div class="step-num">10</div>
           <div class="step-body hitl">
             <h3>HITL Pipeline finale</h3>
             <p>Skill <code>hitl-choice</code>. Jira options only when <code>jira_key</code> is known.</p>
@@ -1349,21 +1348,21 @@
           <div class="step-num">·</div>
           <div class="step-body auto">
             <h3>create-pr (finale of every pipeline)</h3>
-            <p>Skill <code>create-pr</code>: push + <strong>always draft</strong>, then HITL <strong>Pipeline finale</strong> (<code>keep_draft</code> / <code>ready</code> / <code>keep_draft_jira</code> / <code>ready_jira</code>). No merge. Requires <code>commit-approved</code> marker from <code>propose-commit</code>. Called after update-docs (+ residual propose-commit) on full <code>/lgt-start-task</code>, after <code>propose-commit</code> on <code>--fast</code> and <code>/lgt-start-issue-task</code>.</p>
+            <p>Skill <code>create-pr</code>: push + <strong>always draft</strong> (not <code>propose-commit</code>), then <code>human-pr-review-gate</code>, Teach-review miss, then HITL <strong>Pipeline finale</strong> (<code>keep_draft</code> / <code>ready</code> / <code>keep_draft_jira</code> / <code>ready_jira</code>). No merge. Requires <code>commit-approved</code> marker from <code>propose-commit</code> when commits were needed.</p>
           </div>
         </div>
         <div class="step">
           <div class="step-num">·</div>
           <div class="step-body auto">
             <h3>/lgt-start-task --fast</h3>
-            <p>No tech-spec / plan / critic / review-gate / docs: fetch (if ticket) → <code>jira-transition in_progress</code> → brief → <code>csp-software-developer mode:fast</code> → <code>csp-engineer-reviewer</code> → <code>local-diff-review-gate</code> → <strong>Loop</strong> on <code>comment</code> (engineer-review → miss → gate) until <code>approve-diff</code> → <code>propose-commit</code> → create-pr finale. If class=bug — HITL Fast vs issue. The agent never picks <code>--fast</code>.</p>
+            <p>No tech-spec / plan / critic / review-gate / docs: fetch (if ticket) → <code>jira-transition in_progress</code> → brief → <code>csp-software-developer mode:fast</code> → <code>csp-engineer-reviewer</code> → <code>propose-commit</code> (never draft) → <code>create-pr</code> (draft → <code>human-pr-review-gate</code> Loop → miss → finale). If class=bug — HITL Fast vs issue. The agent never picks <code>--fast</code>.</p>
           </div>
         </div>
         <div class="step">
           <div class="step-num">·</div>
           <div class="step-body auto">
             <h3>/lgt-start-issue-task</h3>
-            <p><code>jira-fetch</code> → <code>jira-transition in_progress</code> → fix plan → critic Pass A/B/C → HITL only if blocked → <code>csp-bug-fixer</code> → <code>csp-engineer-reviewer</code> → <code>local-diff-review-gate</code> → <strong>Loop</strong> on <code>comment</code> (engineer-review → miss → gate) until <code>approve-diff</code> → <code>propose-commit</code> → create-pr finale. Explicit command always stays on the issue path, even when type=Story.</p>
+            <p><code>jira-fetch</code> → <code>jira-transition in_progress</code> → fix plan → critic Pass A/B/C → HITL only if blocked → <code>csp-bug-fixer</code> → <code>csp-engineer-reviewer</code> → <code>propose-commit</code> (never draft) → <code>create-pr</code> (draft → <code>human-pr-review-gate</code> Loop → miss → finale). Explicit command always stays on the issue path, even when type=Story.</p>
           </div>
         </div>
         <div class="step">

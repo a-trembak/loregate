@@ -35,9 +35,9 @@ When triggered: **open the full checklist** `skills/engineer-review/references/f
 
 ### Business-logic tests only (T1, when triggered)
 
-**Trigger:** the diff adds or expands unit/integration tests (Java **or** React/Jest/Testing Library), or a finding would demand more tests for styling/presentation constants (hex colors, borders, fonts, `sx`, `toHaveStyle`, chart chrome, stylesheet cosmetics).
+**Trigger:** the diff adds or expands unit/integration tests (Java **or** React/Jest/Testing Library), or a finding would demand more tests for styling/presentation constants (hex colors, borders, fonts, `sx`, `toHaveStyle`, chart chrome, stylesheet cosmetics) **or** layout / responsive chrome (footer order, attach spacing, avatar placement, flex/gap/padding asserts).
 
-When triggered: **open the full checklist** `skills/engineer-review/references/business-logic-tests-checklist.md` and apply **T1**. Do not ask writers to pin presentation constants in backend **or** frontend unit tests.
+When triggered: **open the full checklist** `skills/engineer-review/references/business-logic-tests-checklist.md` and apply **T1**. Do not ask writers to pin presentation constants or layout chrome in backend **or** frontend unit tests.
 
 ### JPA Criteria / Specification (J1–J4, N1, when triggered)
 
@@ -76,6 +76,12 @@ When triggered: **open the full checklist** `skills/engineer-review/references/e
 
 When triggered: **open the full checklist** `skills/engineer-review/references/iframe-document-paging-checklist.md` and apply **D1–D2**. Coverage must note `iframe_document_paging: paging+variants|one-shape|skipped|n/a` when this trigger applies. Distinct from nested native `ScrollView` + `WebView` (outer scroller steals pan).
 
+### Nested ScrollView + WebView (W1, when triggered)
+
+**Trigger:** stack is React Native (or Expo) **and** the diff adds or changes a `WebView` / `react-native-webview` usage, **or** a `ScrollView` / `FlatList` / `SectionList` that wraps a `WebView`.
+
+When triggered: **open the full checklist** `skills/engineer-review/references/rn-nested-scroll-checklist.md` and apply **W1**. Coverage must note `rn_nested_scroll: ok|nested|skipped|n/a` when this trigger applies.
+
 ## Output
 
 Follow `skills/engineer-review/references/phase-protocol.md` and `phase-protocol-detail.md`.  
@@ -84,8 +90,4 @@ Follow `skills/engineer-review/references/phase-protocol.md` and `phase-protocol
 ## Evidence
 
 Mandatory fields per `phase-protocol.md` + `evidence-gate.md` (path, lines, snippet, context; clarify `question`, `what`, `when_shows`, `options`). Return full evidence in the Task JSON — never truncate or keep the real write-up only inside the subagent.
-
-### Nested ScrollView + WebView (React Native)
-
-When triggered: **open the full checklist** `skills/engineer-review/references/rn-nested-scroll-checklist.md` and apply **W1**. Coverage must note `rn_nested_scroll: ok|nested|skipped|n/a` when this trigger applies.
 

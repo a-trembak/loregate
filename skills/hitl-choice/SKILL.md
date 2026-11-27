@@ -7,7 +7,7 @@ description: >-
   finish-plan, update-docs, tech-spec, engineer-review, multi-repo-supervisor,
   start-issue-task blocked critic, blocked implementation-critic gates,
   pipeline route / Fast vs issue, Pipeline language, create-pr Pipeline finale,
-  Teach-review miss, Local Diff Review gate (`approve-diff` / `comment`),
+  Teach-review miss, Human pull request review gate (`approve-pr` / `comment`),
   approve-commit, Capture-escape destination, and Enable Figma MCP when
   Figma tools are missing from the session.
 ---
@@ -18,7 +18,7 @@ Canonical UX for closed-set HITL questions. **Always attempt interactive buttons
 
 ## When to Use
 
-  - Any kit HITL gate with a fixed option set (`approve-plan` / `revise`, `skip` / `approve` / `done`, `docs_md` / `docs_repo` / `confluence`, **MCP skills update** (`mcp_skills` / `skip_mcp_skills`), `human` / `agent`, `light` / `full`, Decision-tier forks, blocked-critic next steps, **engineer-review / pr-review Needs clarification**, **force-clear / leave** for a foreign pipeline gate, **Review-learn promote**, **Teach-review miss** (`miss` / `project_secret` / `no_miss`), **Capture-escape destination** (`miss` / `project_secret`), **Pipeline language**, **Pipeline route**, **Fast vs issue**, **Local Diff Review gate** (`approve-diff` / `comment`), **Propose commit** (`approve-commit` / `revise`), **Pipeline finale**, **Enable Figma MCP** (`figma_enabled` / `skip_figma_mcp`))
+  - Any kit HITL gate with a fixed option set (`approve-plan` / `revise`, `skip` / `approve` / `done`, `docs_md` / `docs_repo` / `confluence`, **MCP skills update** (`mcp_skills` / `skip_mcp_skills`), `human` / `agent`, `light` / `full`, Decision-tier forks, blocked-critic next steps, **engineer-review / pr-review Needs clarification**, **force-clear / leave** for a foreign pipeline gate, **Review-learn promote**, **Teach-review miss** (`miss` / `project_secret` / `no_miss`), **Capture-escape destination** (`miss` / `project_secret`), **Pipeline language**, **Pipeline route**, **Fast vs issue**, **Human pull request review gate** (`approve-pr` / `comment`), **Propose commit** (`approve-commit` / `revise`), **Pipeline finale**, **Enable Figma MCP** (`figma_enabled` / `skip_figma_mcp`))
 - Not for open-ended answers alone (Figma URL paste, docs-repo path, Confluence space/URL, long revise notes, free-form clarification replies after `Ci:other`, missing Jira paste, typed language code after Pipeline language `other`) — those stay chat text after the closed choice, if any
 
 ## Protocol (mandatory)
@@ -42,7 +42,7 @@ Canonical UX for closed-set HITL questions. **Always attempt interactive buttons
    - `revise` → wait for change description (or file edit), then continue the calling skill
    - `skip` on tech-spec → wait for `<reason>` if not already provided
    - `fixes` (finish-plan) → wait for the fix description, implement/fix, re-ask the gate
-   - `comment` (Local Diff Review gate) → follow skill `local-diff-review-gate`: wait for chat notes (Local Git Changes); optional plugin `review-local-diff` only if the human asks
+   - `comment` (Human pull request review gate) → follow skill `human-pr-review-gate`: wait for chat notes (Files changed on the draft)
    - `have_urls` (Figma) → wait for pasted node URLs; when they arrive, if Figma Model Context Protocol tools are missing, ask **Enable Figma MCP** before any Figma call
    - Unsolicited Figma URL paste mid-pipeline → same **Enable Figma MCP** check before using the links
    - `figma_enabled` (Enable Figma MCP) → human toggles Customize → MCPs → figma, then continue; re-check tools once

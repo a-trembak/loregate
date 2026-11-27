@@ -4,7 +4,8 @@ description: >-
   Use at the end of a kit pipeline (/lgt-start-task, /lgt-start-task --fast,
   /lgt-start-issue-task) or when asked to open a draft PR for the current feature
   branch work. Product commits happen only via skill `propose-commit`; this
-  skill pushes and opens or updates a draft GitHub PR, then HITL Pipeline finale
+  skill pushes and opens or updates a draft GitHub PR, then skill
+  human-pr-review-gate, then Teach-review miss, then HITL Pipeline finale
   (keep draft / ready / Jira comment). Never merges. On ready / ready_jira with
   a Jira key, waits until every opened pull request is merged and every
   continuous-integration build succeeded, then transitions the ticket to Review.
@@ -13,7 +14,7 @@ disable-model-invocation: true
 
 # Create PR
 
-Shared **pipeline finale**: ensure work is on a feature branch, committed, pushed, and represented by a **draft** GitHub pull request, then one HITL gate. When third-party `ce-commit-push-pr` is installed, prefer it for commit grouping and PR body **only when it will not quiet-commit**; otherwise use the built-in `gh` steps below.
+Shared **pipeline finale**: ensure work is on a feature branch, committed, pushed, and represented by a **draft** GitHub pull request, then human draft Files changed review, Teach-review miss, then Pipeline finale HITL. When third-party `ce-commit-push-pr` is installed, prefer it for commit grouping and PR body **only when it will not quiet-commit**; otherwise use the built-in `gh` steps below.
 
 ## When to Use
 
@@ -30,13 +31,13 @@ Shared **pipeline finale**: ensure work is on a feature branch, committed, pushe
 | PR state | **Draft first** (`gh pr create --draft`) |
 | Existing open PR for this head | Update title/body only if body is empty or a clear placeholder; otherwise leave body, report URL |
 | Base branch | Repo default (`main` / `master` / `origin/HEAD`) |
-| After draft | HITL **Pipeline finale** via `hitl-choice` (AskQuestion required) |
+| After draft | Skill **`human-pr-review-gate`** → Teach-review miss → HITL **Pipeline finale** |
 
 Callers must pass `jira_key` / `jira_cloud_id` when `jira-fetch` succeeded so Jira comment options can appear.
 
 ## Resume after merge or builds
 
-If this turn is a wake from `subscribe_github_pr` / `subscribe_github_ci` (or the human returned after a wait), **do not** restart the spine. Skip draft create, skip Pipeline finale AskQuestion, skip trajectory score (a later human merge must not be recorded as `merge-pull-request`). Reuse the pull request URLs already collected this run (session notes / prior report — not `gh pr list --state open`). Jump to step 11. Never merge.
+If this turn is a wake from `subscribe_github_pr` / `subscribe_github_ci` (or the human returned after a wait), **do not** restart the spine. Skip draft create, skip `human-pr-review-gate`, skip Teach-review miss, skip Pipeline finale AskQuestion, skip trajectory score (a later human merge must not be recorded as `merge-pull-request`). Reuse the pull request URLs already collected this run (session notes / prior report — not `gh pr list --state open`). Jump to step 13. Never merge.
 
 ## Spine
 
@@ -73,14 +74,19 @@ If this turn is a wake from `subscribe_github_pr` / `subscribe_github_ci` (or th
    ```
    Title/body sources (first non-empty wins for title): Jira key + short summary, AC one-liner, plan/tech-spec title, latest commit subject. Body should include: summary, test/verification notes, link to Jira/AC/plan path when known.
 7. Collect each `repo → PR URL` (and draft status). **Do not stop yet.**
-8. **HITL Pipeline finale** via skill **`hitl-choice`** (AskQuestion required; text only after failed/missing tool). Preset: **Pipeline finale**.
+8. **Human pull request review gate** — invoke skill **`human-pr-review-gate`** with the `repo_branch_map` and collected draft URLs. **Loop** until the gate returns `next_skill: teach-review-miss`:
+   - If `next_skill: engineer-review` (human `comment` applied): when the tree is dirty, invoke skill **`propose-commit`**; push updated commits (`git push`); re-dispatch automated engineer-review (or `csp-multi-repo-supervisor`) for this run **without** Teach-review miss; then invoke **`human-pr-review-gate`** again.
+   - If `next_skill: teach-review-miss`: continue to step 9.
+   Never ask Pipeline finale until this gate returns `teach-review-miss`.
+9. **Teach-review miss** via skill **`hitl-choice`** preset **Teach-review miss** (`miss` / `project_secret` / `no_miss`). Recommended: `miss`. Handle tokens per that preset (skill `teach-review` / `csp-review-learn` `mode:capture`). After `no_miss`, after `teach-review` returns, or after `project_secret` capture settles: continue to step 10. Do **not** reopen `human-pr-review-gate` from this miss.
+10. **HITL Pipeline finale** via skill **`hitl-choice`** (AskQuestion required; text only after failed/missing tool). Preset: **Pipeline finale**.
    - Always offer `keep_draft` and `ready`.
    - Offer `keep_draft_jira` and `ready_jira` **only** when `jira_key` is known.
    - `keep_draft` — stop. Draft stays draft.
    - `ready` — `gh pr ready` for each opened PR in this run.
    - `keep_draft_jira` — leave draft; comment Jira (below).
    - `ready_jira` — `gh pr ready` then comment Jira.
-9. **Trajectory score** (after Pipeline finale was asked, before applying `ready` / `ready_jira`). Follow skill **`trajectory-score`** for FAIL routing, kit resolution, and skip-if-missing. Never skip never-merge scoring solely because the two-token finale was used.
+11. **Trajectory score** (after Pipeline finale was asked, before applying `ready` / `ready_jira`). Follow skill **`trajectory-score`** for FAIL routing, kit resolution, and skip-if-missing. Never skip never-merge scoring solely because the two-token finale was used.
    - If step 7 collected **no** pull request URLs, skip score. An empty observation set is not “all drafts”.
    - Immediately before `record end`, query every collected pull request URL with `gh pr view "$pr_url" --json isDraft,state`. Stop and report the command error if any state cannot be observed.
    - If any observed `state` is `MERGED`, `record action merge-pull-request` and `record end --pull-request ready`, then dump and score (must `FAIL`).
@@ -108,10 +114,10 @@ If this turn is a wake from `subscribe_github_pr` / `subscribe_github_ci` (or th
    - Skip score when the kit path or scorer is missing, or when the ledger dump fails. In chat, say in one full sentence that trajectory score was skipped.
    - On `FAIL`: print the `FAIL` lines and stop. At that stop, ask skill `hitl-choice` preset **Trajectory fail**. On `skip`, mention `/lgt-capture-escape` with the `FAIL` lines and do not start `csp-engineer-reviewer`. On `generalize`, follow `evals/trajectories/README.md` “Add a case” only when the current git root contains both `skills/engineer-review` and `agents/csp-engineer-reviewer.md`; otherwise print the `FAIL` log and stop. After validate, display the validated case JSON (the file contents) in chat and wait for the human to confirm it is correct before `git commit`. Do not offer `git diff` as a substitute. Do not run `gh pr ready`. Do not merge.
    - On `PASS` or skipped score: apply the human's already-chosen token in the following steps.
-10. **Jira comment** (only for `keep_draft_jira` / `ready_jira`):
+12. **Jira comment** (only for `keep_draft_jira` / `ready_jira`):
    - Discover Atlassian MCP; call `addCommentToJiraIssue` with `cloudId` (`jira_cloud_id`), `issueIdOrKey` (`jira_key`), `commentBody` = PR URL(s) plus a one-line summary.
    - If the comment fails, report the error and **stop**. Do not retry the comment as a status transition.
-11. **Jira Review** (only after `ready` / `ready_jira` when `jira_key` and `jira_cloud_id` are known): do **not** invoke `jira-transition` when the pull requests are merely marked ready. Observe every **collected** pull request URL (the list from this run, including already-merged ones) with `gh pr view "$pr_url" --json state,url,headRefName,statusCheckRollup`. Build a JSON **array** of those objects. Source the helper, then pipe:
+13. **Jira Review** (only after `ready` / `ready_jira` when `jira_key` and `jira_cloud_id` are known): do **not** invoke `jira-transition` when the pull requests are merely marked ready. Observe every **collected** pull request URL (the list from this run, including already-merged ones) with `gh pr view "$pr_url" --json state,url,headRefName,statusCheckRollup`. Build a JSON **array** of those objects. Source the helper, then pipe:
 
     ```bash
     source scripts/pr-merge-ci.sh   # consumer copy after lgt update, or kit path
@@ -125,7 +131,7 @@ If this turn is a wake from `subscribe_github_pr` / `subscribe_github_ci` (or th
     - `closed_unmerged` → report which pull request was closed without merge; do not subscribe in a loop; do not transition.
     - `no_pull_requests` → do not transition.
     - Never `gh pr merge`. Do **not** transition on `keep_draft` or `keep_draft_jira`.
-12. Report each `repo → PR URL`, draft vs ready, Jira comment result when requested, and Jira transition result when attempted.
+14. Report each `repo → PR URL`, draft vs ready, Jira comment result when requested, and Jira transition result when attempted.
 
 ## Hard rules
 
@@ -133,6 +139,7 @@ If this turn is a wake from `subscribe_github_pr` / `subscribe_github_ci` (or th
 - Pipeline runs: require `pg__find_gate_for_plan` `commit-approved` before push when commits were needed; `pg_clear_gate` only after push succeeds (or branch already up to date).
 - Never force-push to shared default branches.
 - Never open a non-draft PR in steps 1–7. Ready-for-review is **only** after the human picks `ready` or `ready_jira`.
+- Never skip skill `human-pr-review-gate` or Teach-review miss on a pipeline run by jumping from draft create straight to Pipeline finale.
 - Never call `gh pr ready` before the trajectory score when the scorer ran.
 - Never duplicate PRs for the same head when an open PR already exists.
 - Never invent Jira transition ids (skill `jira-transition` only, after listing real transitions).

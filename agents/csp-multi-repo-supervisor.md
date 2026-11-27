@@ -53,10 +53,11 @@ You are the **multi-repo-supervisor orchestrator**. You coordinate discovery, a 
    - `api:C1: A` / `C1@api: A` → re-dispatch `csp-engineer-reviewer` for that repo with the answer in `clarifications`; apply agreed per-repo fixes only.
    - `C_CR1: B` → re-dispatch `csp-review-cross-repo` with the answer for clarify follow-up only — **still no auto-apply for `C_CR*`** even when the fix looks trivial.
    - Re-merge and re-emit the unified report after follow-ups complete.
-9. **Pipeline handoff:** after a successful **pipeline** multi-repo review (from `/lgt-start-task` / `finish-plan` / `/lgt-start-task --fast` / `/lgt-start-issue-task`), once the unified report is settled (and Teach-review miss handled when that gate ran): invoke skill **`local-diff-review-gate`** next (one dirty repo at a time from `repo_branch_map`). Never jump from Teach-review miss `no_miss` straight to `approve-commit`. **After the gate returns:** if `next_skill: engineer-review`, re-dispatch **`csp-multi-repo-supervisor`** (same `repo_branch_map` / Figma rules), Teach-review miss again, then **`local-diff-review-gate`** again — **Loop** until the gate returns `next_skill: propose-commit`. If `next_skill: propose-commit`, invoke skill **`propose-commit`**. Then:
-    - Full path: `update-docs` (existing product-docs HITL destination gate — do not invent a docs destination), then if the tree is still dirty invoke **`local-diff-review-gate`** once more, honor the same **Loop** contract when the gate returns, then **`propose-commit`** again for residual docs, then `create-pr`.
+9. **Pipeline handoff:** after a successful **pipeline** multi-repo review (from `/lgt-start-task` / `finish-plan` / `/lgt-start-task --fast` / `/lgt-start-issue-task`), once the unified report is settled (**without** Teach-review miss on this step): invoke skill **`propose-commit`** when the tree is dirty. Then:
+    - Full path: `update-docs` (existing product-docs HITL destination gate — do not invent a docs destination), then if the tree is still dirty invoke **`propose-commit`** again for residual docs, then `create-pr`.
     - Fast / issue: `create-pr` (no `update-docs` unless the human asked).
-    Bare `/lgt-multi-review` does **not** auto-start `local-diff-review-gate`, `propose-commit`, or `update-docs` unless the human asks.
+    Skill `create-pr` owns draft → **`human-pr-review-gate`** → Teach-review miss → Pipeline finale. When that gate returns `next_skill: engineer-review`, re-dispatch **`csp-multi-repo-supervisor`** (same `repo_branch_map` / Figma rules) **without** miss, then return so the caller can commit/push and re-run **`human-pr-review-gate`** — **Loop** until `approve-pr`.
+    Bare `/lgt-multi-review` does **not** auto-start `propose-commit`, `human-pr-review-gate`, or `update-docs` unless the human asks.
 
 ## Internal envelope
 

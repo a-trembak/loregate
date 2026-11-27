@@ -111,24 +111,26 @@ flowchart TB
 
   subgraph shipLayer [Docs and PR]
     direction TB
-    localDiff["local-diff-review-gate"]
     commit["propose-commit"]
     docs["update-docs"]
-    localDiff2["local-diff-review-gate residual"]
     commit2["propose-commit residual"]
-    pr["create-pr"]
-    localDiff ==> commit
+    pr["create-pr draft"]
+    humanPr["human-pr-review-gate"]
+    miss["Teach-review miss"]
+    finale["Pipeline finale"]
     commit ==> docs
-    docs ==> localDiff2
-    localDiff2 ==> commit2
+    docs ==> commit2
     commit2 ==> pr
+    pr ==> humanPr
+    humanPr ==> miss
+    miss ==> finale
   end
 
   fetch ==> spec
   critic ==>|"Verdict: clear"| startB
   code ==>|"tasks verified"| gate
   gate -.->|"fixes — back to Build, not Plan"| code
-  review ==> localDiff
+  review ==> commit
 ```
 
 | Cycle | Returns to | Does not return to |
@@ -165,12 +167,10 @@ flowchart TD
   softwareDev[["csp-software-developer"]]
   reviewGate[/"review-gate"/]
   engReview[["csp-engineer-reviewer or csp-multi-repo-supervisor"]]
-  localDiffGate[["local-diff-review-gate HITL approve-diff / comment"]]
-  proposeCommit[["propose-commit HITL approve-commit"]]
+  proposeCommit[["propose-commit HITL approve-commit never draft PR"]]
   updateDocs[["update-docs"]]
-  localDiffGate2[["local-diff-review-gate residual if dirty"]]
   proposeCommit2[["propose-commit residual if dirty"]]
-  createPr[["create-pr draft then HITL finale"]]
+  createPr[["create-pr draft then human-pr-review then miss then finale"]]
   doneNode(["PR URL + docs path"])
 
   startNode ==> looksJira
@@ -199,16 +199,12 @@ flowchart TD
   reviewGate -.->|"fixes"| softwareDev
   reviewGate ==>|"skip / approve / done"| engReview
   engReview -.->|"Needs clarification"| engReview
-  engReview ==> localDiffGate
-  localDiffGate ==>|"approve-diff"| proposeCommit
-  localDiffGate -.->|"comment — Loop"| engReview
+  engReview ==> proposeCommit
   proposeCommit ==>|"approve-commit"| updateDocs
   proposeCommit -.->|"revise"| proposeCommit
-  updateDocs ==>|"skip / docs_md / docs_repo / confluence"| localDiffGate2
-  localDiffGate2 ==> proposeCommit2
-  proposeCommit2 ==>|"if dirty"| createPr
-  proposeCommit2 -.->|"clean tree"| createPr
-  createPr ==>|"keep_draft / ready / *_jira"| doneNode
+  updateDocs ==>|"skip / docs_md / docs_repo / confluence"| proposeCommit2
+  proposeCommit2 ==> createPr
+  createPr ==>|"approve-pr then miss then finale"| doneNode
 ```
 
 `--fast` is never auto-selected. `--fast` + classified bug → HITL **Fast vs issue** (`issue` / `stay_fast`) before the fast pipeline. Explicit `/lgt-start-issue-task` always stays on the issue path. Skill `finish-plan` (slash command `/lgt-finish-plan`) is how the orchestrator enters `review-gate` after `csp-software-developer` returns.
@@ -354,7 +350,7 @@ flowchart TD
 
 ## 6. review-gate → review routing
 
-Coding is done. This gate is **not** another Plan-layer step and **not** the pipeline end. Skill `finish-plan` (slash command `/lgt-finish-plan`) writes the marker, applies thin `review-surface` (`SetActiveBranch` + checkout in each open folder so the merge-base diff tab can show the branch), asks HITL (`skip` / `approve` / `done` / `fixes`), then routes to engineer-review. **This gate does not open Local Diff Review** — skill `local-diff-review-gate` runs **after** engineer-review and Teach-review miss (primary: **Local Git Changes**; plugin canvas optional). When the branch has **zero commits ahead of base**, the tab may be empty; `review-surface` may summarize the **uncommitted** working tree in chat (`git status` / `git diff`) — not a GitHub pull request. `fixes` returns to `csp-software-developer` (Build), then re-runs `review-surface` and re-asks this same gate. Product commits happen later via `propose-commit` (after engineer-review → miss → `local-diff-review-gate` Loop until `approve-diff`). GitHub `create-pr` still happens after docs and any residual `propose-commit`.
+Coding is done. This gate is **not** another Plan-layer step and **not** the pipeline end. Skill `finish-plan` (slash command `/lgt-finish-plan`) writes the marker, applies thin `review-surface` (`SetActiveBranch` + checkout in each open folder so the merge-base diff tab can show the branch), asks HITL (`skip` / `approve` / `done` / `fixes`), then routes to engineer-review. **This gate does not open a draft pull request** — skill `human-pr-review-gate` runs **inside** `create-pr` after the draft exists (Cursor / GitHub **Files changed**). When the branch has **zero commits ahead of base**, the tab may be empty; `review-surface` may summarize the **uncommitted** working tree in chat (`git status` / `git diff`) — not a GitHub pull request. `fixes` returns to `csp-software-developer` (Build), then re-runs `review-surface` and re-asks this same gate. Product commits happen later via `propose-commit` (after engineer-review; `propose-commit` never opens a draft). The human draft Files changed look is later inside `create-pr` via `human-pr-review-gate` until `approve-pr`. GitHub `create-pr` still happens after docs and any residual `propose-commit`.
 
 ```mermaid
 flowchart TD
@@ -474,9 +470,7 @@ flowchart TD
 
 Auto-fix requires all four: deterministic check, single correct answer, no information loss, zero blast radius on data/UX. Traceability drift and migrations are always `clarify`.
 
-After a validated engineer-review report, HITL **Teach-review miss** (`miss` / `project_secret` / `no_miss`). `miss` invokes skill `teach-review` (kit `learn/…` branch and a ready-for-review pull request when `land` is `draft_merge`; does not merge to `main`). `project_secret` writes this project's `.cursor/review-learnings.md` only.
-
-Pipeline handoff (full / `--fast` / issue): invoke skill **`local-diff-review-gate`** next (HITL `approve-diff` / `comment` on **Local Git Changes** after `SetActiveBranch`; Local Diff Review plugin canvas optional opt-in; skip if clean), then skill **`propose-commit`** — HITL `approve-commit` / `revise`, then `git commit` only (never push). **`no_miss` does not skip Local Diff Review** — order is miss answer → `local-diff-review-gate` → (Loop on `comment`) → `propose-commit` on `approve-diff`. **Loop:** token `comment` applies chat (or optional canvas) notes, sets `next_skill: engineer-review`, re-runs engineer-review and Teach-review miss, then **`local-diff-review-gate`** again until the human answers `approve-diff`. Writes `.cursor/gates/commit-approved/<slug>`. Full path continues to `update-docs`; if the tree is still dirty after docs, run **`local-diff-review-gate`** once more, then **`propose-commit`** again for residual files, then `create-pr`. Manual `/lgt-engineer-review` does not auto-start `local-diff-review-gate` or `propose-commit`.
+On a **pipeline** run, automated engineer-review does **not** ask Teach-review miss. Invoke skill **`propose-commit`** next when the tree is dirty — HITL `approve-commit` / `revise`, then `git commit` only (**never** push, **never** open a draft pull request). Writes `.cursor/gates/commit-approved/<slug>`. Full path continues to `update-docs`; if the tree is still dirty after docs, run **`propose-commit`** again for residual files, then `create-pr`. Skill **`create-pr`** pushes, opens or reuses a **draft** pull request, then skill **`human-pr-review-gate`** (HITL `approve-pr` / `comment` on Cursor / GitHub **Files changed** after `SetActiveBranch`; no Local Diff canvas). **Loop:** `comment` applies chat notes, sets `next_skill: engineer-review`, re-runs engineer-review (**no** miss), `propose-commit` when dirty, push, then **`human-pr-review-gate`** again until `approve-pr`. After `approve-pr`, HITL **Teach-review miss** (`miss` / `project_secret` / `no_miss`), then Pipeline finale. `miss` invokes skill `teach-review` (kit `learn/…` branch and a ready-for-review pull request when `land` is `draft_merge`; does not merge to `main`). Manual `/lgt-engineer-review` still asks Teach-review miss after the report and does **not** auto-start `propose-commit` / `create-pr` unless the human asks.
 
 ---
 
@@ -484,10 +478,7 @@ Pipeline handoff (full / `--fast` / issue): invoke skill **`local-diff-review-ga
 
 ```mermaid
 flowchart TD
-  reviewDone(["Review settled + teach-review handled"])
-  localDiff[["local-diff-review-gate"]]
-  hitlDiff[/"HITL: approve-diff / comment"/]
-  reReview[["engineer-review + teach-review miss"]]
+  reviewDone(["Review settled no pipeline miss"])
   propose[["propose-commit"]]
   hitlCommit[/"HITL: approve-commit / revise"/]
   revise["Re-propose message + file list"]
@@ -495,11 +486,7 @@ flowchart TD
   writeCommit{{".cursor/gates/commit-approved/slug"}}
   toDocs(["update-docs or create-pr"])
 
-  reviewDone ==> localDiff
-  localDiff ==> hitlDiff
-  hitlDiff -->|"approve-diff"| propose
-  hitlDiff -.->|"comment — Loop"| reReview
-  reReview ==> localDiff
+  reviewDone ==> propose
   propose ==> hitlCommit
   hitlCommit -->|"revise"| revise
   revise --> propose
@@ -510,11 +497,10 @@ flowchart TD
 
 | Rule | Detail |
 |------|--------|
-| When | After engineer-review (or `csp-multi-repo-supervisor`) settles and Teach-review miss is handled; again on full path if docs left uncommitted files (local-diff-review-gate then propose-commit) |
-| Local Diff Review | Skill `local-diff-review-gate` — HITL `approve-diff` / `comment` on **Local Git Changes** (`SetActiveBranch`); plugin canvas optional; never commit/push/PR inside that gate; required before propose-commit even after `no_miss` |
+| When | After engineer-review (or `csp-multi-repo-supervisor`) settles; again on full path if docs left uncommitted files; again during the `human-pr-review-gate` Loop when draft comments left the tree dirty |
 | HITL | `approve-commit` / `revise` via skill `hitl-choice` preset **Propose commit** |
 | Marker | `.cursor/gates/commit-approved/<slug>` written on `approve-commit` |
-| Never | `git push`, `gh pr create`, `git add -A`, commits on default branch, jump from `no_miss` straight to `approve-commit` |
+| Never | `git push`, `gh pr create`, opening a **draft** pull request (skill `create-pr` owns that), `git add -A`, commits on default branch |
 | Zero commits until gate | `csp-software-developer` / `csp-bug-fixer` must not product-commit; branch may be 0 commits ahead of base until this gate |
 
 ---
@@ -538,15 +524,18 @@ stateDiagram-v2
   ReviewGate --> Building: fixes then csp-software-developer
   Building --> ReviewGate: re-ask review-gate
   Reviewing --> Reviewing: Needs clarification
-  Reviewing --> LocalDiffGate: local-diff-review-gate
-  LocalDiffGate --> Reviewing: comment Loop
-  LocalDiffGate --> CommitGate: approve-diff then propose-commit
+  Reviewing --> CommitGate: propose-commit
   CommitGate --> DocsGate: update-docs writes docs-gate/slug
-  DocsGate --> LocalDiffGate: residual local-diff-review-gate if dirty
   DocsGate --> CommitGate: residual propose-commit if dirty
-  DocsGate --> [*]: skip / publish complete
+  DocsGate --> CreatePr: create-pr draft
+  DocsGate --> [*]: skip / publish complete when no create-pr
   DocsGate --> DocsGate: waiting location follow-up
-  CommitGate --> [*]: fast / issue path to create-pr
+  CommitGate --> CreatePr: create-pr draft
+  CreatePr --> HumanPrGate: human-pr-review-gate
+  HumanPrGate --> Reviewing: comment Loop
+  HumanPrGate --> MissGate: approve-pr then Teach-review miss
+  MissGate --> Finale: Pipeline finale
+  Finale --> [*]
 
   note right of CritiqueClear
     plan-critique-clear/slug must match this plan path
@@ -603,15 +592,14 @@ flowchart TD
   brief["Short AC brief in chat"]
   exec["csp-software-developer mode:fast"]
   review["csp-engineer-reviewer no review-gate HITL"]
-  localDiff[["local-diff-review-gate"]]
-  commitNode[["propose-commit HITL approve-commit"]]
-  prNode[["create-pr draft then HITL finale"]]
+  commitNode[["propose-commit HITL approve-commit never draft"]]
+  prNode[["create-pr draft then human-pr-review then miss then finale"]]
   doneFast(["PR URL"])
 
   startFast ==> looksJira
   looksJira -->|"yes"| fetch --> inProgress --> fastVsIssue --> boot
   looksJira -->|"no"| boot
-  boot ==> brief ==> exec ==> review ==> localDiff ==> commitNode ==> prNode ==> doneFast
+  boot ==> brief ==> exec ==> review ==> commitNode ==> prNode ==> doneFast
 ```
 
 No tech-spec, writing-plans, approve-plan, critic, review-gate, or update-docs. Clarify HITL only if engineer-review needs it. `--fast` is explicit only.
@@ -634,9 +622,8 @@ flowchart TD
   hitlCrit[/"HITL: revise or accept F-id"/]
   fixer["csp-bug-fixer"]
   review["csp-engineer-reviewer"]
-  localDiff[["local-diff-review-gate"]]
-  commitNode[["propose-commit HITL approve-commit"]]
-  prNode[["create-pr draft then HITL finale"]]
+  commitNode[["propose-commit HITL approve-commit never draft"]]
+  prNode[["create-pr draft then human-pr-review then miss then finale"]]
   doneIssue(["PR URL"])
 
   startIssue ==> boot ==> jira ==> jiraFail
@@ -644,19 +631,22 @@ flowchart TD
   jiraFail -->|"yes"| inProgress ==> planFix ==> critic ==> verdict
   verdict -->|"blocked or pending accept"| hitlCrit
   hitlCrit --> planFix
-  verdict -->|"clear"| fixer ==> review ==> localDiff ==> commitNode ==> prNode ==> doneIssue
+  verdict -->|"clear"| fixer ==> review ==> commitNode ==> prNode ==> doneIssue
 ```
 
 Always this path when `/lgt-start-issue-task` is invoked explicitly (even if type is Story). After fetch, `jira-transition` target `in_progress`. Jira comment options appear on the Pipeline finale when `jira_key` is known. `ready` / `ready_jira` run `jira-transition` target `review` only after every opened pull request is merged and continuous integration succeeded. Never `gh pr merge`.
 
 ---
 
-## 14. Create-pr Pipeline finale
+## 14. Create-pr (draft, human review, miss, finale)
 
 ```mermaid
 flowchart TD
   startPr["create-pr"]
-  draft["Always draft first"]
+  draft["Always draft first — not propose-commit"]
+  humanGate[["human-pr-review-gate approve-pr / comment"]]
+  loopEr[["comment Loop: fixes propose-commit push engineer-review"]]
+  miss[/"Teach-review miss"/]
   hitl[/"HITL Pipeline finale"/]
   keep["keep_draft"]
   ready["gh pr ready"]
@@ -665,11 +655,13 @@ flowchart TD
   jiraRev[["jira-transition review"]]
   done(["Report PR URL"])
 
-  startPr ==> draft ==> hitl
+  startPr ==> draft ==> humanGate
+  humanGate -.->|"comment"| loopEr --> humanGate
+  humanGate -->|"approve-pr"| miss ==> hitl
   hitl -->|"keep_draft"| keep --> done
   hitl -->|"ready"| ready --> waitMerge --> jiraRev --> done
   hitl -->|"keep_draft_jira"| jiraC --> done
   hitl -->|"ready_jira"| ready --> jiraC --> waitMerge --> jiraRev --> done
 ```
 
-`keep_draft_jira` / `ready_jira` only when a Jira key is known. Never merge. `ready` / `ready_jira` with a key → wait until `pr_merge_ci_verdict` is `all_merged_ci_success`, then `jira-transition` target `review` (skip if already Review; report and continue on failure). `keep_draft` / `keep_draft_jira` leave the ticket In Progress.
+`propose-commit` never opens the draft. `keep_draft_jira` / `ready_jira` only when a Jira key is known. Never merge. `ready` / `ready_jira` with a key → wait until `pr_merge_ci_verdict` is `all_merged_ci_success`, then `jira-transition` target `review` (skip if already Review; report and continue on failure). `keep_draft` / `keep_draft_jira` leave the ticket In Progress.

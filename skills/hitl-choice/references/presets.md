@@ -73,7 +73,7 @@ Ask only after the human chose `agent` on Tech-spec entry. Do not ask in `human`
 | `done` | Done reviewing — start review |
 | `fixes` | Describe fixes first |
 
-`approve` and `done` are equivalent. `fixes` is the structured stand-in for “or describe fixes first”; after selection, wait for the description. Question prompt stays thin: start review now, or describe fixes first — do **not** lead with “If a Local Diff Review canvas is open…”. Local Diff Review gate runs **after** engineer-review settles (Teach-review miss, then Local Git Changes `approve-diff` / `comment`; plugin canvas optional). Asking this gate does **not** end the pipeline: after `skip` / `approve` / `done`, engineer-review starts. Do not invoke `create-pr` here.
+`approve` and `done` are equivalent. `fixes` is the structured stand-in for “or describe fixes first”; after selection, wait for the description. Question prompt stays thin: start review now, or describe fixes first — do **not** lead with Local Diff or draft Files changed here. The human draft look is skill `human-pr-review-gate` inside `create-pr` after the draft exists. Asking this gate does **not** end the pipeline: after `skip` / `approve` / `done`, engineer-review starts. Do not invoke `create-pr` here.
 
 ### Figma ask (frontend)
 
@@ -230,7 +230,7 @@ Never auto-edit kit checklists from a leaf app.
 
 ### Teach-review miss
 
-Ask **after** a validated `csp-engineer-reviewer` or `csp-pr-reviewer` report is shown (pipeline and manual `/lgt-engineer-review` / `/lgt-pr-review`). Do not ask on `/lgt-teach-review` (the command is already `miss`). Recommended: `miss`.
+Ask **after** skill `human-pr-review-gate` returns `approve-pr` on a **pipeline** run (from skill `create-pr`), and after a validated report on **manual** `/lgt-engineer-review` / `/lgt-pr-review`. Do **not** ask after the first automated engineer-review on a pipeline run (before `propose-commit`). Do not ask on `/lgt-teach-review` (the command is already `miss`). Recommended: `miss`.
 
 | id | label |
 |----|-------|
@@ -240,20 +240,20 @@ Ask **after** a validated `csp-engineer-reviewer` or `csp-pr-reviewer` report is
 
 `no_miss` → do not invoke `teach-review`; do not run `csp-review-learn` `mode:capture`. `miss` → if this message has no description, wait for free text (open-ended), then invoke skill `teach-review`. `project_secret` → if this message has no description, wait for free text, then dispatch `csp-review-learn` `mode:capture` (never **Review-learn promote**, never kit git). Failure of `teach-review` must not retract the report. Do not write both stores on the same miss.
 
-After `no_miss`, after skill `teach-review` returns (success or failure), or after `project_secret` capture settles: on a **pipeline** review the **calling** pipeline skill must continue to skill `local-diff-review-gate` then skill `propose-commit` (per engineer-review step 15), with a **Loop** on Local Diff `comment` back through engineer-review until `approve-diff`. If `local-diff-review-gate` returns `next_skill: engineer-review`, the caller **Loops** (re-run engineer-review). Only when the gate returns `next_skill: propose-commit` may the caller invoke skill `propose-commit`. **`no_miss` is not permission to propose a commit** — Local Diff Review gate (`approve-diff` / `comment`) still comes next. Do **not** ask Local Diff Review gate or Propose commit from inside this miss preset — the calling skill owns those gates. Manual `/lgt-engineer-review` / `/lgt-pr-review` do **not** auto-start `local-diff-review-gate` or `propose-commit` unless the human asks.
+After `no_miss`, after skill `teach-review` returns (success or failure), or after `project_secret` capture settles: on a **pipeline** run the **calling** skill (`create-pr`) continues to **Pipeline finale**. Do **not** reopen `human-pr-review-gate` or ask Propose commit from inside this miss preset. Manual `/lgt-engineer-review` / `/lgt-pr-review` do **not** auto-start `propose-commit`, `human-pr-review-gate`, or `create-pr` unless the human asks.
 
-### Local Diff Review gate
+### Human pull request review gate
 
-Ask from skill `local-diff-review-gate` on the **pipeline** path only, after Teach-review miss is handled and **before** each `propose-commit` while `git diff HEAD` or `git diff --cached` is non-empty (and again before residual propose-commit if docs left the tree dirty). Never ask from manual `/lgt-engineer-review` unless the human requested it. Never treat this as Pipeline finale or as `approve-commit`.
+Ask from skill `human-pr-review-gate` on the **pipeline** path only, after skill `create-pr` has an open **draft** pull request URL per changed repo, and **before** Teach-review miss and Pipeline finale. Never ask from manual `/lgt-engineer-review` unless the human requested it. Never treat this as Pipeline finale or as `approve-commit`.
 
-Primary surface: Cursor **Local Git Changes** after `SetActiveBranch` (not the Local Diff Review plugin canvas). Plugin canvas only if the human opts in.
+Primary surface: Cursor / GitHub **Files changed** on the draft after `SetActiveBranch`. Do **not** require Local Git Changes or a Local Diff Review canvas.
 
 | id | label |
 |----|-------|
-| `approve-diff` | Diff is fine — continue to propose-commit |
-| `comment` | Send change notes in this chat (Local Git Changes); optional Local Diff Review canvas only if asked |
+| `approve-pr` | Draft look is fine — continue to Teach-review miss |
+| `comment` | Send change notes in this chat (Files changed on the draft) |
 
-On `comment`, the calling skill waits for chat notes in **this thread** (or, only if requested, plugin `review-local-diff` / paste `local-diff-review/comments`), applies them via nested Task `csp-software-developer` without committing, then **returns** `next_skill: engineer-review` — the pipeline caller must re-run engineer-review (Loop); do **not** ask `approve-diff` / `comment` once more in the same turn. Green path: human `approve-diff` → gate returns `next_skill: propose-commit` → caller may invoke skill `propose-commit`.
+On `comment`, the calling skill waits for chat notes in **this thread**, applies them via nested Task `csp-software-developer` without committing/pushing inside the gate, then **returns** `next_skill: engineer-review` — the pipeline caller must re-run engineer-review (Loop), commit/push when dirty, and re-ask this gate; do **not** ask `approve-pr` / `comment` once more in the same turn. Green path: human `approve-pr` → gate returns `next_skill: teach-review-miss` → caller asks Teach-review miss, then Pipeline finale.
 
 ### Capture-escape destination
 
@@ -287,7 +287,7 @@ Ask only from `/lgt-start-task --fast` when `jira_class` is `bug`. The agent nev
 
 ### Propose commit
 
-Ask from skill `propose-commit` after a settled engineer-review report and after skill `local-diff-review-gate` when that gate ran (and again after `update-docs` when residual files remain). Never ask before engineer-review. Never ask immediately after Teach-review miss `no_miss` without a settled Local Diff Review gate when the tree is dirty. Never treat this as Pipeline finale.
+Ask from skill `propose-commit` after a settled engineer-review report when the tree is dirty (and again after `update-docs` or during the `human-pr-review-gate` Loop when residual files remain). Never ask before engineer-review. Never treat this as Pipeline finale or as `approve-pr`.
 
 | id | label |
 |----|-------|
@@ -298,7 +298,7 @@ On `revise`, wait for free-text changes, then re-propose. On `approve-commit`, t
 
 ### Pipeline finale
 
-Ask from skill `create-pr` **after** a draft PR exists (never before). Default if the human abandons the picker: treat as `keep_draft` only after protocol retry/fallback — do not invent `ready`. Show Jira options **only** when `jira_key` is known.
+Ask from skill `create-pr` **after** a draft PR exists, skill `human-pr-review-gate` returned `approve-pr`, and Teach-review miss settled (never before those). Default if the human abandons the picker: treat as `keep_draft` only after protocol retry/fallback — do not invent `ready`. Show Jira options **only** when `jira_key` is known.
 
 | id | label | When shown |
 |----|-------|------------|

@@ -2,7 +2,7 @@
 
 Intermediate convenience step: show the finished work in the human's Cursor client **before** asking `skip` / `approve` / `done` / `fixes`. This **does not end the pipeline**.
 
-The human looks at the merge-base diff (the pull request tab in Cursor) when commits exist on the feature branch; when the branch has **zero commits ahead of base** or only uncommitted work, they review the **working tree** via the pull request tab when possible, or chat when they ask. After `skip` / `approve` / `done`, **engineer-review** runs, then Teach-review miss, then skill `local-diff-review-gate` (Loop on `comment` until `approve-diff`), then `propose-commit`, then `update-docs`, then `create-pr` (the real shipping draft). Do not open a GitHub pull request here.
+The human looks at the merge-base diff (the pull request tab in Cursor) when commits exist on the feature branch; when the branch has **zero commits ahead of base** or only uncommitted work, they review the **working tree** via the pull request tab when possible, or chat when they ask. After `skip` / `approve` / `done`, **engineer-review** runs (no pipeline Teach-review miss here), then `propose-commit`, then `update-docs`, then `create-pr` (draft → skill `human-pr-review-gate` → Teach-review miss → Pipeline finale). Do not open a GitHub pull request here.
 
 ## When
 
@@ -46,7 +46,7 @@ This is what shows the merge-base diff in the client's pull request tab. It is *
 
 Attempt the call. Do not skip because you are “unsure the tool exists”. If the tool is missing after a hard not-found, keep the `git checkout` and say in chat that the pull request tab could not be activated.
 
-Do **not** `git push`. Do **not** invoke skill `create-pr`. Do **not** run `gh pr create`. The shipping draft comes later, after engineer-review, Teach-review miss, `local-diff-review-gate`, `propose-commit`, and `update-docs`.
+Do **not** `git push`. Do **not** invoke skill `create-pr`. Do **not** run `gh pr create`. The shipping draft comes later, after engineer-review, `propose-commit`, and `update-docs`.
 
 ## 2b. Uncommitted change set (when ahead is empty)
 
@@ -56,7 +56,7 @@ For **each** repo in the map, after checkout, note whether `git rev-list --count
 
 ### No Local Diff canvas here
 
-Do **not** run skill `review-local-diff` or build the Local Diff Review canvas during finish-plan. Human local-change review belongs to skill `local-diff-review-gate` after engineer-review (**Local Git Changes** first; plugin canvas optional). For zero-ahead / uncommitted trees, the pull request tab may be empty — that is expected; do not paste a full `git diff` unless the human asks. After `skip` / `approve` / `done`, engineer-review runs.
+Do **not** run skill `review-local-diff` or build the Local Diff Review canvas during finish-plan. The human draft Files changed look belongs to skill `human-pr-review-gate` inside `create-pr` after the draft exists. For zero-ahead / uncommitted trees, the pull request tab may be empty — that is expected; do not paste a full `git diff` unless the human asks. After `skip` / `approve` / `done`, engineer-review runs.
 
 ## 3. Then ask HITL — pipeline continues
 

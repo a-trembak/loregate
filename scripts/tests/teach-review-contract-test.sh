@@ -71,7 +71,7 @@ assert_grep html_ready_pr "docs/superpowers/pipeline-flow.html" "ready-for-revie
 assert_grep dogfood_miss "docs/superpowers/dogfood/engineer-review-checklist.md" "Teach-review miss"
 # Post-miss pipeline continue (positive) — phrases unique to the continue wire (not the Propose commit preset alone)
 # Patterns use single quotes so backticks are literal for grep -E
-assert_grep hitl_miss_continue "skills/hitl-choice/references/presets.md" 'continue to skill `local-diff-review-gate` then skill `propose-commit`'
+assert_grep hitl_miss_continue "skills/hitl-choice/references/presets.md" 'Pipeline finale|human-pr-review-gate'
 assert_grep er_agent_propose_after_miss "agents/csp-engineer-reviewer.md" "propose-commit"
 assert_grep er_agent_no_end_on_land "agents/csp-engineer-reviewer.md" "Do not end the turn"
 assert_grep skill_return_caller "skills/teach-review/SKILL.md" "return to the caller"

@@ -474,6 +474,7 @@ triggers:
   - secondary wins while primary entry exists
 phases: [logic]
 gate: OF1
+checklist: skills/engineer-review/references/ordered-fallback-primary-first-checklist.md
 rule_one_liner: >-
   When an ordered fallback prefers primary then secondary, secondary may
   win only if primary has no real entry — never via empty primary stubs,
@@ -503,6 +504,7 @@ triggers:
 phases: [logic]
 gate: D1
 also: [D2]
+checklist: skills/engineer-review/references/iframe-document-paging-checklist.md
 rule_one_liner: >-
   When a native WebView hosts a page that can embed a PDF in an iframe,
   review multi-page scroll/paging and iframe height, and chase related
@@ -532,6 +534,7 @@ triggers:
   - full-screen HTML document in-app
 phases: [logic]
 gate: W1
+checklist: skills/engineer-review/references/rn-nested-scroll-checklist.md
 rule_one_liner: >-
   On React Native, a full-screen WebView must be the only vertical scroller;
   do not wrap it in ScrollView. Regression must assert no ScrollView ancestor.

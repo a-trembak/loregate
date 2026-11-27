@@ -207,15 +207,15 @@ evals/       Kit-only golden sets (trajectories, harness reports, code-quality) 
 | [`bug-fix`](skills/bug-fix/) | Root-cause bug fix — reproduce, minimal fix, regression test; used by `csp-bug-fixer` / `/lgt-start-issue-task` |
 | [`jira-fetch`](skills/jira-fetch/) | Fetch Jira issue text via Atlassian MCP; classify Bug vs Story for `/lgt-start-task` routing |
 | [`jira-transition`](skills/jira-transition/) | Move a fetched issue to In Progress (`/lgt-start-task`) or Review (`create-pr` after every opened pull request is merged and continuous integration succeeded) |
-| [`create-pr`](skills/create-pr/) | Push + **draft** GitHub PR (requires `commit-approved` when commits were needed), then HITL Pipeline finale (`keep_draft` / `ready` / Jira comment). Never merge; Review transition after merge and successful builds |
+| [`create-pr`](skills/create-pr/) | Push + **draft** GitHub PR (requires `commit-approved` when commits were needed), then `human-pr-review-gate`, Teach-review miss, then HITL Pipeline finale (`keep_draft` / `ready` / Jira comment). Never merge; Review transition after merge and successful builds. `propose-commit` never opens a draft |
 | [`trajectory-score`](skills/trajectory-score/) | Record a trajectory ledger and hard-score it at wired pipeline stops; session ledger for full/fast/issue paths |
 | [`trajectory-judge`](skills/trajectory-judge/) | Nested-Task judge for invented business facts and decision-doc archaeology; writes actions then re-scores |
 | [`harness-status`](skills/harness-status/) | Kit harness inventory + last bench summary; orientation only (does not advance gates) |
 | [`code-quality-score`](skills/code-quality-score/) | Hard-score kit code-quality fixtures (files / substrings / tests); no language-model judge |
 | [`english-humanizer`](skills/english-humanizer/) | Strip AI tells from English bug reports, colleague messages, and PR comments |
 | [`plain-language-chat`](skills/plain-language-chat/) | User-facing chat uses full words and full sentences in the **selected pipeline language** — no abbreviations or telegram fragment stacks; always-on via rule `plain-language-chat` |
-| [`finish-plan`](skills/finish-plan/) | Plan→HITL handoff: thin `review-surface` (`SetActiveBranch` + checkout) then review-gate; **no** Local Diff canvas here — engineer-review runs next, then `local-diff-review-gate` |
-| [`local-diff-review-gate`](skills/local-diff-review-gate/) | Pipeline-only HITL before `propose-commit` — **Local Git Changes** first (`approve-diff` / `comment`); Local Diff Review plugin canvas optional; never commits or opens a pull request |
+| [`finish-plan`](skills/finish-plan/) | Plan→HITL handoff: thin `review-surface` (`SetActiveBranch` + checkout) then review-gate; **no** Local Diff canvas here — engineer-review then `propose-commit` |
+| [`human-pr-review-gate`](skills/human-pr-review-gate/) | Pipeline-only HITL after draft pull request — Cursor / GitHub **Files changed** (`approve-pr` / `comment`); then Teach-review miss; never marks ready or merges |
 | [`propose-commit`](skills/propose-commit/) | Post-review HITL — propose commit message + file list; `approve-commit` / `revise`; `git commit` only (never push); writes `commit-approved` gate |
 | [`update-docs`](skills/update-docs/) | Post-review HITL — product docs destination (`docs/` / docs repo / Confluence) + dual-audience writing |
 | [`engineer-review`](skills/engineer-review/) | Multi-phase review orchestrator — snippets + file links + humanizer prose; P0–P2, chunking |
@@ -273,8 +273,8 @@ npx skills add everyinc/compound-engineering-plugin@ce-test-browser
 npx skills add graphify-labs/graphify@graphify
 # PR Review Canvas (Cursor plugin — not npx): install "PR Review Canvas" / pr-review-canvas
 # so /lgt-pr-review can emit a diff-orientation canvas (skip with no-canvas)
-# Local Diff Review plugin is OPTIONAL. Pipeline local-diff-review-gate prefers Cursor Local Git Changes
-# (SetActiveBranch). Install "Local Diff Review" / local-diff-review only if you want the Agent Window canvas
+# Local Diff Review plugin is OPTIONAL and not a pipeline gate. Pipeline human look is human-pr-review-gate
+# (Files changed on the draft). Install "Local Diff Review" / local-diff-review only for optional manual canvas
 # on explicit ask (skill review-local-diff; escape with no-local-diff-review).
 # Database: always-on + current MySQL/MongoDB stack (same ids as skill-map Database skill routing).
 # Conditional Postgres/Flyway/Prisma stay manual unless the consumer project uses them.
@@ -306,7 +306,7 @@ When `graphify-out/` exists (or `graphify query` answers), the pipeline uses gra
 
 ### review-gate → HITL → engineer review
 
-1. When coding from a plan is done: `/lgt-finish-plan` (this is the **review-gate** HITL, not another planning step). First it applies thin [`review-surface`](skills/finish-plan/references/review-surface.md): check out the feature branch in each open folder and call `SetActiveBranch` so the pull request tab can show the branch diff. That is **not** a GitHub pull request and **not** the pipeline end. **This gate does not open Local Diff Review** — that comes later via [`local-diff-review-gate`](skills/local-diff-review-gate/) after engineer-review and Teach-review miss (**Local Git Changes** first; plugin canvas optional). When the tab is empty (zero commits ahead of base), chat (`git status` / `git diff`) may summarize the uncommitted tree.
+1. When coding from a plan is done: `/lgt-finish-plan` (this is the **review-gate** HITL, not another planning step). First it applies thin [`review-surface`](skills/finish-plan/references/review-surface.md): check out the feature branch in each open folder and call `SetActiveBranch` so the pull request tab can show the branch diff. That is **not** a GitHub pull request and **not** the pipeline end. **This gate does not open Local Diff Review** — the human draft look is [`human-pr-review-gate`](skills/human-pr-review-gate/) after `create-pr` opens the draft. When the tab is empty (zero commits ahead of base), chat (`git status` / `git diff`) may summarize the uncommitted tree.
 2. Answer via interactive buttons when offered (`AskQuestion`), or type `skip` / `approve` / `done`. Type `fixes` to return to `csp-software-developer`, then the same gate. After `skip` / `approve` / `done`, **engineer-review** starts.
 3. On frontend, use the Figma picker or paste node URLs / `no figma`
 4. Orchestrator runs phases; applies **P0/P1** unambiguous fixes; lists clarifications separately
@@ -320,7 +320,7 @@ Comment cleanup and apply-vs-clarify decisions across all review phases now foll
 
 **Canvas (layers, sequence, cycles):** interactive [`pipeline-flow.html`](docs/superpowers/pipeline-flow.html) · Mermaid source [`pipeline-flow.md`](docs/superpowers/pipeline-flow.md). Run `/lgt-pipeline-status` (or `scripts/pipeline-status.sh`) for a where-am-I strip and a canvas link with `?route=&layer=&stage=` highlight. Optional consumer run-log journals (`scripts/pipeline-run-log.sh`, see dogfood [`pipeline-run-memory-checklist.md`](docs/superpowers/dogfood/pipeline-run-memory-checklist.md)) enrich the strip — not kit-global chat memory. After code the graph names the HITL **`review-gate`** (skill `finish-plan` / command `/lgt-finish-plan` writes the marker). `fixes` returns to Build, not to `writing-plans`. Kit harness inventory: `/lgt-harness-status` (or `python3 scripts/harness-health.py`) — orientation only.
 
-`/lgt-start-task [ac-source]` orchestrates the whole pipeline end-to-end, stopping only at the human-in-the-loop (HITL) gates that already exist — it never skips or softens any of them. Closed-set HITL asks **must** call Cursor **`AskQuestion`** (or alias) via skill [`hitl-choice`](skills/hitl-choice/) (rule `hitl-askquestion`); typed tokens only after the tool fails or is missing. When the AC source looks like a Jira ticket (`PROJ-123` or `*.atlassian.net` URL), it **fetches** via Atlassian MCP (`jira-fetch`), moves the ticket to **In Progress** (`jira-transition`), then **routes** (Bug → `/lgt-start-issue-task`; unknown type → HITL **Pipeline route**; never auto-selects `--fast`). Ends with skill [`create-pr`](skills/create-pr/) (draft PR, then HITL **Pipeline finale**).
+`/lgt-start-task [ac-source]` orchestrates the whole pipeline end-to-end, stopping only at the human-in-the-loop (HITL) gates that already exist — it never skips or softens any of them. Closed-set HITL asks **must** call Cursor **`AskQuestion`** (or alias) via skill [`hitl-choice`](skills/hitl-choice/) (rule `hitl-askquestion`); typed tokens only after the tool fails or is missing. When the AC source looks like a Jira ticket (`PROJ-123` or `*.atlassian.net` URL), it **fetches** via Atlassian MCP (`jira-fetch`), moves the ticket to **In Progress** (`jira-transition`), then **routes** (Bug → `/lgt-start-issue-task`; unknown type → HITL **Pipeline route**; never auto-selects `--fast`). Ends with skill [`create-pr`](skills/create-pr/) (draft pull request, then `human-pr-review-gate`, Teach-review miss, then HITL **Pipeline finale**). `propose-commit` never opens that draft.
 
 1. Bootstraps context (project patterns, stack) — automatic
 2. Runs `tech-spec` — **HITL** at entry (`human` / `agent`), depth (`light` / `full` when agent), any Blocker/Decision question (light path), and `approve-spec`/`revise`/`skip`
@@ -330,11 +330,10 @@ Comment cleanup and apply-vs-clarify decisions across all review phases now foll
 On every `revise` of a spec or plan, agents follow [`clean-decision-docs`](skills/clean-decision-docs/): rewrite the file as current truth; put "what changed" in chat, not as changelog archaeology inside the document.
 5. Executes via `csp-software-developer` (branch setup in target repo(s) → skill-map routing + Skill profile → `subagent-driven-development`) — automatic, no "which approach?" prompt in this flow
 6. `review-gate` via `/lgt-finish-plan` — thin surface (`SetActiveBranch` + checkout) then **HITL** `skip`/`approve`/`done` (or `fixes` back to `csp-software-developer`). **No** Local Diff canvas at this gate. Pipeline continues.
-7. `engineer-review` — phases honor Skill profile for L2; optional tiny-diff phase skip; **HITL** only for clarifications it raises; then Teach-review miss
-7b. [`local-diff-review-gate`](skills/local-diff-review-gate/) — **HITL** `approve-diff` / `comment` (Local Git Changes after review; plugin canvas optional; **Loop** on `comment` until `approve-diff`; skip if clean)
-8. [`propose-commit`](skills/propose-commit/) — **HITL** `approve-commit` / `revise`; stages listed paths and `git commit` only (never push); writes `.cursor/gates/commit-approved/<slug>`
+7. `engineer-review` — phases honor Skill profile for L2; optional tiny-diff phase skip; **HITL** only for clarifications it raises (no pipeline Teach-review miss here)
+8. [`propose-commit`](skills/propose-commit/) — **HITL** `approve-commit` / `revise` when the tree is dirty; stages listed paths and `git commit` only (**never** push; **never** open a draft pull request); writes `.cursor/gates/commit-approved/<slug>`
 9. `/lgt-update-docs` — **HITL** `skip` / `docs_md` / `docs_repo` / `confluence` (product docs destination; dual-audience write); residual **`propose-commit`** if docs left uncommitted files
-10. `/create-pr` skill — **always draft first**, then HITL **Pipeline finale**: `keep_draft` / `ready` (`gh pr ready`), and `keep_draft_jira` / `ready_jira` when a Jira key is known (comment PR URL on the ticket). `ready` / `ready_jira` move the Jira issue to **Review** only after every opened pull request is merged and every continuous-integration build succeeded. Never merge.
+10. [`create-pr`](skills/create-pr/) — **always draft first** (this skill opens the draft, not `propose-commit`), then [`human-pr-review-gate`](skills/human-pr-review-gate/) (`approve-pr` / `comment`), then Teach-review miss, then HITL **Pipeline finale**: `keep_draft` / `ready` (`gh pr ready`), and `keep_draft_jira` / `ready_jira` when a Jira key is known. `ready` / `ready_jira` move the Jira issue to **Review** only after every opened pull request is merged and every continuous-integration build succeeded. Never merge.
 
 Full `/lgt-start-task` **does** fetch Jira when the prompt looks like a ticket. MCP failure → stop and paste the ticket (never a URL-only stub). Writing AC is still out of scope. Explicit `/lgt-start-issue-task` always stays on the issue path even if the type is Story.
 
@@ -342,11 +341,11 @@ Prefer `/lgt-write-tech-spec [ac-source]` directly if you only want the tech spe
 
 ### Start a task (fast — no planning HITL)
 
-`/lgt-start-task --fast [ac-source]` for small work: bootstrap → fetch (if ticket-shaped) → short AC brief → `csp-software-developer` `mode:fast` → `csp-engineer-reviewer` (no review-gate HITL) → `local-diff-review-gate` → `propose-commit` → `create-pr` (Pipeline finale HITL). No tech-spec, plan approval, critic, or update-docs. **You** must pass `--fast`; the agent never chooses it. If the fetched type is Bug, HITL **Fast vs issue** asks `issue` vs `stay_fast`.
+`/lgt-start-task --fast [ac-source]` for small work: bootstrap → fetch (if ticket-shaped) → short AC brief → `csp-software-developer` `mode:fast` → `csp-engineer-reviewer` (no review-gate HITL) → `propose-commit` → `create-pr` (`human-pr-review-gate` → Teach-review miss → Pipeline finale HITL). No tech-spec, plan approval, critic, or update-docs. **You** must pass `--fast`; the agent never chooses it. If the fetched type is Bug, HITL **Fast vs issue** asks `issue` vs `stay_fast`.
 
 ### Start an issue task (Jira bug fix)
 
-`/lgt-start-issue-task [jira-key|url]` fetches the issue via **Atlassian MCP** (skill `jira-fetch`; stops if MCP fails — paste text then), moves it to **In Progress**, writes a fix plan, auto-runs `implementation-critic` (Pass A/B/**C**), HITL only if critic is blocked/pending accept, then `csp-bug-fixer` → `csp-engineer-reviewer` → `local-diff-review-gate` → `propose-commit` → `create-pr` (Pipeline finale; Jira comment options when the key is known; `ready` / `ready_jira` move the ticket to **Review** only after every opened pull request is merged and every continuous-integration build succeeded). Always this path when invoked explicitly, even if the type is Story.
+`/lgt-start-issue-task [jira-key|url]` fetches the issue via **Atlassian MCP** (skill `jira-fetch`; stops if MCP fails — paste text then), moves it to **In Progress**, writes a fix plan, auto-runs `implementation-critic` (Pass A/B/**C**), HITL only if critic is blocked/pending accept, then `csp-bug-fixer` → `csp-engineer-reviewer` → `propose-commit` → `create-pr` (`human-pr-review-gate` → Teach-review miss → Pipeline finale; Jira comment options when the key is known; `ready` / `ready_jira` move the ticket to **Review** only after every opened pull request is merged and every continuous-integration build succeeded). Always this path when invoked explicitly, even if the type is Story.
 
 **Pay-as-you-go / on-demand budget:** `/lgt-start-issue-task-on-demand [jira-key|url]` — same issue pipeline with a built-in orchestration contract (GLM 5.3 Flash in chat, Composer 2.5 for `csp-bug-fixer`, graphify scope + refresh, narrow context). Deprecated alias: `/csp-start-issue-task-on-demand`.
 
