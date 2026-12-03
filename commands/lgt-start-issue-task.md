@@ -28,7 +28,8 @@ Bug-fix entry point. Chains diagnose → plan → critic → fix → review → 
 3. **Fix plan** (automatic):
    - Investigate enough to draft a root-cause-oriented fix plan (read-only exploration + ticket facts). Prefer loading `systematic-debugging` / `ce-debug mode:pipeline` while diagnosing for the plan.
    - Write English plan to `docs/superpowers/plans/YYYY-MM-DD-<jira-key>-fix.md` following `clean-decision-docs` (final-form only).
-   - Plan must include: reported failure, reproduction, hypothesized root cause, proposed minimal fix, regression/blast-radius notes, test plan that would catch the bug, rejected alternatives (one line each).
+   - Plan must include: reported failure, reproduction, hypothesized root cause, **verification gate** (concrete checks that confirm or falsify the hypothesis before coding), proposed minimal fix (only as the post-verification path), regression/blast-radius notes, test plan that would catch the bug, rejected alternatives (one line each).
+   - **Hypothesis is not the fix foundation:** keep the causal story labeled unverified until verification evidence is recorded in the plan (or the pipeline pauses for that check). Do not treat an unverified hypothesis as confirmed root cause when writing the implementable fix section.
    - When the plan path is first known: `pipeline-run-log.sh promote --root <project> --invocation <invocation_id> --plan <path> --route issue`. On refuse-on-conflict: one-sentence skip; keep using `--invocation` (pointer is not rewritten). Also `append` at this and later ledger stops — once the plan path is known, always pass `--plan`.
 
 4. **Critic** (automatic — no plan-approve HITL):

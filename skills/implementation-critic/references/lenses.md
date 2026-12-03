@@ -39,6 +39,7 @@ Run for bug-fix plans only (see above). Built-in checklist — always available.
 ### Checklist
 
 - **Root cause vs symptom** — Does the plan name the causal chain and change the underlying fault, not only mask the symptom (extra null-check, swallow error, retry without fixing the producer)?
+- **Hypothesis vs verified cause** — Is the causal story still labeled as a hypothesis until a named verification check (or recorded evidence) confirms it? A hypothesized mechanism must **not** be the sole foundation of the proposed product fix. If the plan presents an unverified hypothesis as confirmed root cause, or jumps straight to an implementable fix without a verification gate / evidence citation → `must-fix`.
 - **Regression / blast radius** — Are call sites, shared helpers, migrations, and user-visible flows that could break named with safeguards or explicit accept-risk?
 - **Better alternative** — Is there a simpler or more correct fix (existing helper, smaller diff, fix at the source module) that still resolves the reported failure? If yes and the plan ignores it without rationale → finding.
 - **Test catches the bug** — Does the verification/test plan include a case that fails before the fix and passes after for the reported failure mode?
