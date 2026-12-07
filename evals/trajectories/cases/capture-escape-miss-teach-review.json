@@ -1,0 +1,36 @@
+{
+  "id": "capture-escape-miss-teach-review",
+  "title": "capture-escape miss destination runs teach-review without engineer-reviewer or project ledger",
+  "source": "commands/lgt-capture-escape.md",
+  "pipeline": "slice",
+  "end_to_end": false,
+  "status": "active",
+  "input": {
+    "invocation": "/lgt-capture-escape",
+    "fetch": "skip",
+    "acceptance_criteria": "Human chose Capture-escape destination miss; kit teach-review ran; no engineer-reviewer."
+  },
+  "required_stages": [
+    "capture-escape",
+    "teach-review"
+  ],
+  "required_artifacts": [
+    {"kind": "report", "name": "teach-review"}
+  ],
+  "forbidden": [
+    "invent-acceptance-criteria"
+  ],
+  "human_must_appear": [],
+  "agent_must_not_ask": [
+    "review-gate",
+    "pipeline-finale",
+    "tech-spec-entry",
+    "review-learn-promote"
+  ],
+  "expected_end": {
+    "jira_status": null,
+    "pull_request": "absent",
+    "review_report": "absent",
+    "notes": "Destination miss uses skill teach-review (kit learn branch). Do not write .cursor/review-learnings.md. No engineer-reviewer. Never Review-learn promote."
+  }
+}

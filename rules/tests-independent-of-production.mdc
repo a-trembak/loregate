@@ -1,0 +1,48 @@
+---
+description: >-
+  Production properties and code must not exist to serve tests —
+  tests stay independent and supply their own fixtures
+alwaysApply: true
+---
+
+# Tests independent of production settings
+
+Production configuration, properties, and product code exist for **runtime product
+behavior**. They must **not** be added, kept, shaped, or weakened so that tests
+pass. Tests must be **independent**: they build their own inputs, doubles, and
+local config.
+
+## Hard rules
+
+1. **Never add** an application property, YAML key, bean, flag, or production
+   code path whose **only** consumers are tests (binder smoke tests, fixture
+   loaders, or “prove the key exists” checks).
+2. **Never keep** a production setting that is unused in main code just because
+   a test binds or asserts it. Either wire it into a real product path, or
+   remove the setting and the test that only existed for it.
+3. **Never change** production defaults, timeouts, allow-lists, or control flow
+   “to make the suite green.” Fix the test setup instead.
+4. **Tests supply their own world:** construct properties objects, test YAML
+   profiles, mocks, and clocks inside the test (or test-only resources). Do not
+   require production `application.yml` values to be present for unit tests to
+   mean anything.
+5. **Reviewer signal:** if a human says a YAML key or property is “only in
+   tests,” treat that as **must-fix** — prove a main-code call site, or delete
+   the dead production surface. Do not answer with “the binder test covers it.”
+
+## Allowed
+
+- Unit tests that **set** `props.setX(...)` / override test profile values to
+  exercise real production code that already reads `getX()`.
+- Test-only resources under `src/test` that do not change production defaults.
+- Shared test helpers that build fixtures without editing production packages
+  for the helper’s sake.
+
+## Critic / build wiring
+
+- `implementation-critic` / engineer-review: production property or code that
+  exists only for tests → `must-fix`.
+- Do not ship a plan that documents “leave the YAML for the properties test.”
+
+Violating “tests need this knob in production” without a product call site is a
+protocol bug — revise.

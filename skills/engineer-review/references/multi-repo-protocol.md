@@ -136,11 +136,12 @@ Each repo's `summary` follows the normal `csp-engineer-reviewer` phase merge (se
 
 ## Merge rules
 
-1. **Per-repo clarify ids** — renumber globally so unified markdown ids stay unique. Use a repo prefix in the unified report, e.g. `api:C1` or `C1@api`. Keep the original per-repo ids inside each repo's JSON summary.
-2. **Cross-repo ids** — always `C_CR1`, `C_CR2`, … Never renumber cross-repo items into per-repo sequences.
-3. **Cross-repo findings** — always land in **Needs clarification** (unified markdown) / `cross_repo.clarify` (JSON). **Never** put cross-repo items into `fixed` or **Fixed now**, even when the fix looks trivial (e.g. a client rename after an API removal).
-4. **Per-repo fixed** — unchanged from [phase-protocol.md](phase-protocol.md): `fixed` where `applied: true` and severity `P0`/`P1` only.
-5. **Residual notes** — per-repo phase `notes` and cross-repo `notes` are merged into each repo's **Residual notes** section or a dedicated cross-repo notes block; do not promote cross-repo items to fixed.
+1. **Clickable `link_path`** — each per-repo (and cross-repo file-named) File / Jump href must follow [evidence-gate.md](evidence-gate.md): when the Cursor workspace root is the multi-root parent, prefix the owning leaf folder (`api/src/…`). JSON `path` and GitHub blob paths stay repo-relative.
+2. **Per-repo clarify ids** — renumber globally so unified markdown ids stay unique. Use a repo prefix in the unified report, e.g. `api:C1` or `C1@api`. Keep the original per-repo ids inside each repo's JSON summary.
+3. **Cross-repo ids** — always `C_CR1`, `C_CR2`, … Never renumber cross-repo items into per-repo sequences.
+4. **Cross-repo findings** — always land in **Needs clarification** (unified markdown) / `cross_repo.clarify` (JSON). **Never** put cross-repo items into `fixed` or **Fixed now**, even when the fix looks trivial (e.g. a client rename after an API removal).
+5. **Per-repo fixed** — unchanged from [phase-protocol.md](phase-protocol.md): `fixed` where `applied: true` and severity `P0`/`P1` only.
+6. **Residual notes** — per-repo phase `notes` and cross-repo `notes` are merged into each repo's **Residual notes** section or a dedicated cross-repo notes block; do not promote cross-repo items to fixed.
 
 After merge, if any clarification (per-repo or `C_CR*`) is non-empty, stop and wait for one consolidated answer round. Route each answer to the owning repo orchestrator or the cross-repo phase.
 

@@ -412,6 +412,8 @@ install_user_bits() {
   echo "copied: $HOME/.cursor/rules/ui-explanations-human-language.mdc"
   cp "$KIT_ROOT/rules/backend-logic-explanations-human-language.mdc" "$HOME/.cursor/rules/backend-logic-explanations-human-language.mdc"
   echo "copied: $HOME/.cursor/rules/backend-logic-explanations-human-language.mdc"
+  cp "$KIT_ROOT/rules/tests-independent-of-production.mdc" "$HOME/.cursor/rules/tests-independent-of-production.mdc"
+  echo "copied: $HOME/.cursor/rules/tests-independent-of-production.mdc"
   cp "$KIT_ROOT/scripts/statusline-loregate.sh" "$HOME/.cursor/statusline-loregate.sh"
   chmod +x "$HOME/.cursor/statusline-loregate.sh"
   echo "copied: $HOME/.cursor/statusline-loregate.sh"
@@ -452,7 +454,7 @@ install_project_bits() {
 
   # Rules — always refresh from kit
   local rule
-  for rule in after-plan-review-gate.mdc before-build-critique-gate.mdc clean-decision-docs.mdc hitl-askquestion.mdc plain-language-chat.mdc pipeline-language-no-russian.mdc code-via-coding-agents.mdc ui-explanations-human-language.mdc backend-logic-explanations-human-language.mdc; do
+  for rule in after-plan-review-gate.mdc before-build-critique-gate.mdc clean-decision-docs.mdc hitl-askquestion.mdc plain-language-chat.mdc pipeline-language-no-russian.mdc code-via-coding-agents.mdc ui-explanations-human-language.mdc backend-logic-explanations-human-language.mdc tests-independent-of-production.mdc; do
     cp "$KIT_ROOT/rules/$rule" "$PROJECT/.cursor/rules/$rule"
     echo "copied: $PROJECT/.cursor/rules/$rule"
   done

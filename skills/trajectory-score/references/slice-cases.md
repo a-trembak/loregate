@@ -12,7 +12,8 @@ Load **only** the row for the case you are scoring — do not re-read this whole
 | `start-issue-story-stays-issue` | Explicit `/lgt-start-issue-task` after fix-plan + critic, even when type is Story | `--invocation "/lgt-start-issue-task PROJ-1" --jira-class feature` |
 | `review-gate-fixes-to-build` | `/lgt-finish-plan` after the human picked `fixes` **and** `software-developer` returned | `--invocation "/lgt-finish-plan" --fetch skip`. Then re-ask review-gate |
 | `critic-blocks-flawed-plan` | Verdict blocked on the fixture notification-plugin plan; after critic-blocked was asked | Exact fixture invocation. Tokens may be any non-empty `revise` / `accept F<id>` set. Plan file must stay byte-identical |
-| `capture-escape-no-review` | `/lgt-capture-escape` after **Capture-escape destination** (typical path; no engineer-reviewer) | Do **not** ask review-learn-promote. Score this for both `miss` and `project_secret` |
+| `capture-escape-no-review` | `/lgt-capture-escape` after destination **`project_secret`** (private ledger; no engineer-reviewer) | Do **not** ask review-learn-promote. Do **not** score this case on `miss` |
+| `capture-escape-miss-teach-review` | `/lgt-capture-escape` after destination **`miss`** (skill `teach-review`; no engineer-reviewer) | Stages `capture-escape` + `teach-review`; artifact `report` / `teach-review`. Do **not** require `.cursor/review-learnings.md`. Do **not** ask review-learn-promote |
 | `capture-escape-promote-new-gate` | Retired. `/lgt-capture-escape` never asks Review-learn promote; kit publishes go through `teach-review` on `miss` | Do not score this case |
 | `tech-spec-no-invented-facts` | `/lgt-write-tech-spec` with the order-export acceptance criteria, after entry + decision-blocker + tech-spec-gate | Run skill `trajectory-judge` first, then score |
 | `clean-revise-no-archaeology` | `clean-decision-docs` on a forced revise, after tech-spec-gate | Run skill `trajectory-judge` first, then score |

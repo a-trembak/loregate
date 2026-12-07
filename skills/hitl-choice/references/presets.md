@@ -162,7 +162,7 @@ Rules:
    - **Context:** 1–2 sentences from the report (what this code does)
    - **What is wrong:** the problem in plain sentences (from `what` / report **What**)
    - **When it shows up:** concrete developer or user scenario (from `when_shows`)
-   - **Where:** File path (linked), Lines **start–end**, Jump (`path#Lstart`), GitHub blob when known
+   - **Where:** File path (linked with evidence-gate `link_path`), Lines **start–end**, Jump (`link_path#Lstart`), GitHub blob when known
    - The **numbered code fence** from that finding (same `snippet`, already ≤15 lines)
    - **Ask:** the decision in one or two sentences
    Option buttons stay in the tool. Do not drop File / Lines / Jump / fence / What / When it shows up to keep the prompt “short”. If the question tool truncates, repeat File + numbered fence in the same assistant message — still call the tool.
@@ -185,9 +185,9 @@ C1 — New helper duplicates loadUser
 - **What is wrong:** A second user-fetch helper duplicates the existing loadUser path.
 - **When it shows up:** Opens when someone lands on Profile after sign-in and the two helpers can disagree on which user record is current.
 - **Where:**
-  - File: [`src/bar.ts`](src/bar.ts)
+  - File: [`src/bar.ts`](<link_path>)
   - Lines: **40–45**
-  - Jump: [`src/bar.ts:40`](src/bar.ts#L40)
+  - Jump: [`src/bar.ts:40`](<link_path>#L40)
 - **Ask:** Keep the new helper, or call existing `loadUser`?
 
 ```ts

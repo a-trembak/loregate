@@ -9,7 +9,7 @@ User-facing output for `engineer-review` / `csp-engineer-reviewer` (and the shar
 ## Hard requirements per finding
 
 1. **Context** — 1–2 sentences: what this code/scenario does and why the finding sits here (not a repeat of What).
-2. **Clickable location (exact Where block)** — see evidence-gate.md. Must include File link, Lines, Jump (`path#L…`), and GitHub blob when known (`#Lstart-Lend`).
+2. **Clickable location (exact Where block)** — see evidence-gate.md. Must include File link, Lines, Jump (`link_path#L…`), and GitHub blob when known (`#Lstart-Lend`). JSON `path` stays repo-relative; File/Jump hrefs use `link_path` (leaf folder prefix when the workspace root is the multi-root parent).
 3. **Code snippet** — fenced, preferably `N| code` line prefixes matching `start_line`…`end_line`. Never “see file above” or empty fences. For Clarify, the fence must be the lines the question is about.
 4. **Human wording** — `english-humanizer` then `plain-language-chat` (full words, no abbreviations). Never rewrite paths/code.
 5. **What / Where / Why / Ask-or-fix** structure. Clarify items also need **Options** with a marked recommendation (or explicit “no recommendation”).
@@ -42,12 +42,14 @@ User-facing output for `engineer-review` / `csp-engineer-reviewer` (and the shar
 - **Context:** …
 - **What:** …
 - **Where:**
-  - File: [`src/foo.ts`](src/foo.ts)
+  - File: [`src/foo.ts`](<link_path>)
   - Lines: **18–24**
-  - Jump: [`src/foo.ts:18`](src/foo.ts#L18)
+  - Jump: [`src/foo.ts:18`](<link_path>#L18)
   - GitHub: [src/foo.ts#L18-L24](https://github.com/<owner>/<repo>/blob/<HEAD_SHA>/src/foo.ts#L18-L24)
 - **Why it matters:** …
 - **Fix applied:** …  <!-- or "Would fix:" -->
+
+<!-- link_path = path in a single-repo workspace; leaf_dir/path when Cursor opens the multi-root parent -->
 
 ```ts
 18|  const x = await load();
@@ -62,9 +64,9 @@ User-facing output for `engineer-review` / `csp-engineer-reviewer` (and the shar
 - **What:** …
 - **When it shows up:** …  <!-- concrete developer/user scenario -->
 - **Where:**
-  - File: [`src/bar.ts`](src/bar.ts)
+  - File: [`src/bar.ts`](<link_path>)
   - Lines: **40–45**
-  - Jump: [`src/bar.ts:40`](src/bar.ts#L40)
+  - Jump: [`src/bar.ts:40`](<link_path>#L40)
   - GitHub: [src/bar.ts#L40-L45](https://github.com/<owner>/<repo>/blob/<HEAD_SHA>/src/bar.ts#L40-L45)
 - **Why it matters:** …
 - **Ask:** …
