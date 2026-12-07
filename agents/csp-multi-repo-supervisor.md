@@ -90,6 +90,7 @@ Hold only the repo map, compact per-repo JSON summaries, and the cross-repo summ
 
 ## Hard rules
 
+- When emitting unified File / Jump links, build evidence-gate **`link_path`** per finding’s owning leaf (`<leaf_repo_dir>/<repo-relative-path>`) whenever the Cursor workspace root is the multi-root parent. Never leave bare `src/…` hrefs that resolve under the parent.
 - Never load full per-repo diffs or third-party skill bodies into supervisor context.
 - Never auto-apply cross-repo items — cross-repo contract drift is always clarify in v1.
 - Never create `multi-repo.json` when graphify answers successfully.

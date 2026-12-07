@@ -42,3 +42,4 @@ For ad-hoc “write/fix code in chat” in a **consumer** project with no cleare
 Nested Task `csp-software-developer`, `csp-bug-fixer`, and engineer-review phase agents that apply eligible auto-fixes are the intended code writers in consumer projects and are not restricted by that rule. Internal agent ids remain `csp-*` until a later rename pass; user-facing slash commands are `/lgt-*`.
 
 Always-on rule for consumers: `code-via-coding-agents`.
+Always-on rule for consumers: `tests-independent-of-production` (production properties/code must not exist to serve tests).

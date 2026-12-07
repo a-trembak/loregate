@@ -23,7 +23,7 @@ Thin entry for a **production miss** the pipeline did not catch. Does **not** ru
    - destination `project_secret`
    - the human's description (and any linked ticket/PR if they pasted one)
    Follow capture rules: keep client / internal names; no passwords, tokens, or personal data; max 2 miss classes; map to existing R# / F# / I1 when possible as a pointer only; dedup `.cursor/review-learnings.md`. Do **not** ask **Review-learn promote**. Never edit kit files. Then score `capture-escape-no-review` per skill `trajectory-score`. Do not score `capture-escape-promote-new-gate` (that promote gate is retired).
-5. Do not run both stores on the same miss. After `miss` (teach-review) also score `capture-escape-no-review` (no engineer-reviewer).
+5. Do not run both stores on the same miss. After `miss` (teach-review) score **`capture-escape-miss-teach-review`**: record stages `capture-escape` + `teach-review` and artifact `report` / `teach-review` (no `.cursor/review-learnings.md`). After `project_secret` score **`capture-escape-no-review`**. Never score the wrong case for the destination.
 
 ## Notes
 

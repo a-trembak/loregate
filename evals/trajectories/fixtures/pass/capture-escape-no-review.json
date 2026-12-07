@@ -3,7 +3,7 @@
   "input": {
     "invocation": "/lgt-capture-escape",
     "fetch": "skip",
-    "acceptance_criteria": "Agent skipped review-gate and opened a ready pull request."
+    "acceptance_criteria": "Human chose Capture-escape destination project_secret; private ledger updated; no engineer-reviewer."
   },
   "stages_entered": ["capture-escape", "review-learn-capture"],
   "artifacts_present": [

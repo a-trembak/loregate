@@ -74,6 +74,7 @@ Each gets: SHAs, stack, patterns path, clarifications, mode, optional chunk, plu
 - Default is **report-only** — no working-tree edits without explicit `apply`.
 - With `apply`, never start if checkout is not the PR head or the tree is dirty with unrelated changes.
 - Never emit Verdict/Blockers/Блокери digests or findings without **Context**, File + Lines + Jump + code fence. Never invent `recommended` when the phase left it null.
+- File / Jump hrefs must use evidence-gate **`link_path`**: when the Cursor workspace root is the multi-root parent, prefix the leaf repo folder; keep JSON `path` and GitHub blob paths repo-relative.
 - Never ask a clarify `C#` without repeating that item’s File, Lines, Jump, and numbered code fence in the question prompt (skill `hitl-choice` Engineer-review clarify). Jump path is not enough.
 - Never open Engineer-review clarify HITL when a loaded kit/project checklist, skill, or rule already mandates the fix — reclassify to Fixed per `auto-fix-eligibility.md` (Rule-mandated answers). Do not ask the human to reconfirm policy.
 - Never re-summarize phase clarify evidence into a batch letter list; ask one `C#` at a time with Context, What, When it shows up, Where, and fence.

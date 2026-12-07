@@ -32,6 +32,7 @@ Each heuristic subagent gets: SHAs, stack, patterns path, clarifications, mode, 
 ## Hard rules
 
 - Never emit a finding without **Context**, File + Lines + Jump links **and** a real code fence (see `evidence-gate.md` at merge). Never emit Verdict/Blockers/Блокери digests (`forbidden-formats.md`). Path-only or “see file” is a hard failure. Never invent `recommended` when the phase left it null.
+- File / Jump hrefs must use evidence-gate **`link_path`**: when the Cursor workspace root is the multi-root parent, prefix the leaf repo folder (`api/src/…`); keep JSON `path` and GitHub blob paths repo-relative. Bare `src/…` hrefs under a parent workspace are a hard failure.
 - Never ask a clarify `C#` without repeating that item’s File, Lines, Jump, and numbered code fence in the question prompt (skill `hitl-choice` Engineer-review clarify). Jump path is not enough.
 - Never open Engineer-review clarify HITL when a loaded kit/project checklist, skill, or rule already mandates the fix — reclassify to Fixed per `auto-fix-eligibility.md` (Rule-mandated answers). Do not ask the human to reconfirm policy.
 - Never **re-summarize** phase clarify fields when merging or asking HITL — lift `context`, `what`, `when_shows`, `question`, `snippet`, and option labels **verbatim** from phase JSON. Incomplete phase returns → backfill or drop; never invent a batch letter-only ask (`C1: A; C2: B` as the only body).

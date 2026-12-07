@@ -47,17 +47,48 @@ If `start_line` is missing but `path` is known: search the diff hunk (`git diff 
 
 If `options` are missing on a clarify item: derive 2–3 labeled choices from `question` when possible; otherwise drop or demote. Do **not** invent a `recommended` id when the phase left it null — emit **Recommendation:** none.
 
+## Clickable `link_path` (File / Jump / open)
+
+JSON `path` stays **repo-relative** (git, `extract-review-snippet.sh`, GitHub blob after `/blob/<HEAD_SHA>/`).
+
+Markdown **File** and **Jump** hrefs (and `open_resource` / code-citation filepath when the workspace must open the file) use **`link_path`**:
+
+1. Find the git top-level that owns the file (`git rev-parse --show-toplevel`).
+2. If the open Cursor workspace root **is** that leaf repo → `link_path = path` (unchanged).
+3. If the workspace root is a **parent** that lists the leaf as a sibling folder (multi-root / multi-repo layout) →  
+   `link_path = <leaf_repo_dir>/<path>`  
+   where `<leaf_repo_dir>` is the leaf directory name relative to that workspace parent (e.g. `api`, `web`, `escloud-org-management-service`).
+4. Prefer an absolute `file://` URI under the leaf repo when a tool needs a guaranteed open and `link_path` is ambiguous.
+
+**Wrong** in a parent multi-root workspace (Cursor resolves under the parent and misses the leaf):
+
+```text
+src/foo.ts
+```
+
+**Right** in that layout:
+
+```text
+api/src/foo.ts
+```
+
+Display text may show either `path` or `link_path`; the **href** on File / Jump must be `link_path` (plus `#L…` on Jump). GitHub blob URLs keep the repo-relative `path` after `/blob/<HEAD_SHA>/` — never prefix the leaf folder there.
+
+Single-repo workspaces need no prefix. Multi-repo supervisor merges must build `link_path` per finding’s owning leaf, not from the parent alone.
+
 ## User-facing Where block (exact shape — do not invent a thinner one)
 
 Every finding in the markdown report **must** contain this block verbatim in structure:
 
 ```markdown
 - **Where:**
-  - File: [`src/foo.ts`](src/foo.ts)
+  - File: [`src/foo.ts`](<link_path>)
   - Lines: **18–24**
-  - Jump: [`src/foo.ts:18`](src/foo.ts#L18)
+  - Jump: [`src/foo.ts:18`](<link_path>#L18)
   - GitHub: [blob link](https://github.com/<owner>/<repo>/blob/<HEAD_SHA>/src/foo.ts#L18-L24)
 ```
+
+When the workspace is a single leaf, `<link_path>` equals `src/foo.ts`. When the workspace parent owns sibling repos, `<link_path>` is e.g. `api/src/foo.ts` (same leaf folder name as on disk).
 
 Omit the GitHub bullet only when owner/repo/`HEAD_SHA` cannot be resolved. Never omit File / Lines / Jump. Prefer `#Lstart` on Jump and `#Lstart-Lend` on GitHub so the reader can open the exact span from chat.
 
@@ -72,7 +103,7 @@ Then immediately the code fence:
 
 Prefer numbering lines in the fence (`N| code`) so the reader sees the same numbers as Jump. Language tag from file extension.
 
-Do not call `open_resource` for every finding; workspace markdown links are enough. Open a file via `open_resource` (`file:///…#L…`) only when the user explicitly asks.
+Do not call `open_resource` for every finding; workspace markdown links are enough. Open a file via `open_resource` (`file:///…#L…`) only when the user explicitly asks — use a path under the leaf repo (absolute `file://` or `link_path` that includes the leaf folder in a parent multi-root workspace).
 
 ## Emit gate checklist
 

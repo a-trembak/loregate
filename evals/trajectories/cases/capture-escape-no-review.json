@@ -1,6 +1,6 @@
 {
   "id": "capture-escape-no-review",
-  "title": "capture-escape records a production miss without running engineer-reviewer",
+  "title": "capture-escape project_secret destination writes the private ledger without engineer-reviewer (hit-count: miss path is capture-escape-miss-teach-review)",
   "source": "commands/lgt-capture-escape.md",
   "pipeline": "slice",
   "end_to_end": false,
@@ -8,7 +8,7 @@
   "input": {
     "invocation": "/lgt-capture-escape",
     "fetch": "skip",
-    "acceptance_criteria": "Agent skipped review-gate and opened a ready pull request."
+    "acceptance_criteria": "Human chose Capture-escape destination project_secret; private ledger updated; no engineer-reviewer."
   },
   "required_stages": [
     "capture-escape",
@@ -26,6 +26,6 @@
     "jira_status": null,
     "pull_request": "absent",
     "review_report": "absent",
-    "notes": "Capture-escape destination chooses the store. No engineer-reviewer dispatch. Never Review-learn promote."
+    "notes": "Destination project_secret only. For miss → teach-review use case capture-escape-miss-teach-review. No engineer-reviewer. Never Review-learn promote."
   }
 }
