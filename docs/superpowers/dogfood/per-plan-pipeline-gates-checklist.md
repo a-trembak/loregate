@@ -11,10 +11,14 @@ From kit root, install into a throwaway consumer (or use any git repo that alrea
 ```bash
 chmod +x scripts/*.sh scripts/tests/*.sh
 ./scripts/install-to-project.sh --agree-policy /tmp/pg-dogfood
-cp scripts/pipeline-gates.sh /tmp/pg-dogfood/scripts/pipeline-gates.sh
 ```
 
-In the consumer, `source scripts/pipeline-gates.sh` (or run from kit with `PG_ROOT` unset and first arg = consumer root).
+In the consumer, source the kit helper (never a copy under consumer `scripts/`):
+
+```bash
+KIT="$(tr -d '\n' < /tmp/pg-dogfood/.cursor/cursor-spells-kit-path)"
+source "$KIT/scripts/pipeline-gates.sh"
+```
 
 Fake plans (do not need real plan bodies for marker checks):
 
@@ -27,7 +31,8 @@ Fake plans (do not need real plan bodies for marker checks):
 
 ```bash
 ROOT=/tmp/pg-dogfood
-source "$ROOT/scripts/pipeline-gates.sh"  # or kit scripts/pipeline-gates.sh
+KIT="$(tr -d '\n' < "$ROOT/.cursor/cursor-spells-kit-path")"
+source "$KIT/scripts/pipeline-gates.sh"
 
 pg_write_gate "$ROOT" critique-gate "docs/superpowers/plans/2026-08-07-acp-2656-export-plan.md"
 pg_write_gate "$ROOT" critique-gate "docs/superpowers/plans/2026-08-07-acp-2665-billing-plan.md"
@@ -69,9 +74,9 @@ printf '{"plan_path":"docs/superpowers/plans/2026-08-07-acp-2656-export-plan.md"
 
 ```bash
 ROOT=/tmp/pg-dogfood-legacy
-mkdir -p "$ROOT/.cursor" "$ROOT/scripts"
-cp scripts/pipeline-gates.sh "$ROOT/scripts/"
-source "$ROOT/scripts/pipeline-gates.sh"
+KIT="$(cd "$(dirname "$0")/../.." && pwd)"  # or absolute path to this kit checkout
+mkdir -p "$ROOT/.cursor"
+source "$KIT/scripts/pipeline-gates.sh"
 printf '%s\n' "docs/plans/legacy-acp-100.md" > "$ROOT/.cursor/critique-gate.pending"
 pg_migrate_legacy "$ROOT" critique-gate "docs/plans/legacy-acp-100.md"
 test -f "$ROOT/.cursor/gates/critique-gate/ACP-100"

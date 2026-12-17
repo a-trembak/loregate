@@ -110,12 +110,19 @@ else
   echo "FAIL project Russian-ban rule missing" >&2
   fail=1
 fi
-if [[ -f "$PROJECT/scripts/lgt-pipeline-language.sh" ]]; then
-  echo "OK   project language helper installed"
+if [[ -f "$ROOT/scripts/lgt-pipeline-language.sh" || -f "$ROOT/scripts/csp-pipeline-language.sh" ]]; then
+  echo "OK   kit language helper present"
 else
-  echo "FAIL project language helper missing" >&2
+  echo "FAIL kit language helper missing" >&2
   fail=1
 fi
+if [[ -e "$PROJECT/scripts/lgt-pipeline-language.sh" || -e "$PROJECT/scripts/csp-pipeline-language.sh" ]]; then
+  echo "FAIL language helper must not be vendored into consumer scripts/" >&2
+  fail=1
+else
+  echo "OK   consumer has no language helper dump"
+fi
+
 
 if [[ "$fail" -ne 0 ]]; then
   echo "SOME TESTS FAILED" >&2
