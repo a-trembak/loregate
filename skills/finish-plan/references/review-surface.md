@@ -2,13 +2,13 @@
 
 Intermediate convenience step: show the finished work in the human's Cursor client **before** asking `skip` / `approve` / `done` / `fixes`. This **does not end the pipeline**.
 
-The human looks at the merge-base diff (the pull request tab in Cursor) when commits exist on the feature branch; when the branch has **zero commits ahead of base** or only uncommitted work, they review the **working tree** via chat (`git status` / `git diff` summaries you paste). They leave the changes as they are or describe fixes, then answer the gate. After `skip` / `approve` / `done`, **engineer-review** runs, then `propose-commit`, then `update-docs`, then `create-pr` (the real shipping draft). Do not open a GitHub pull request here.
+The human looks at the merge-base diff (the pull request tab in Cursor) when commits exist on the feature branch; when the branch has **zero commits ahead of base** or only uncommitted work, they review the **working tree** via the pull request tab when possible, or chat when they ask. After `skip` / `approve` / `done`, **engineer-review** runs (no pipeline Teach-review miss here), then `propose-commit`, then `update-docs`, then `create-pr` (draft → skill `human-pr-review-gate` → Teach-review miss → Pipeline finale). Do not open a GitHub pull request here.
 
 ## When
 
 Skill `finish-plan`, after the review-gate marker is written, **before** skill `hitl-choice` (Finish-plan HITL). **Re-run review-surface** after `fixes` land, before asking the same gate again.
 
-Not for manual `/csp-engineer-review` (no review-gate). Not for `/csp-start-task --fast` or `/csp-start-issue-task` (those skip this HITL).
+Not for manual `/lgt-engineer-review` (no review-gate). Not for `/lgt-start-task --fast` or `/lgt-start-issue-task` (those skip this HITL).
 
 ## Inputs
 
@@ -48,24 +48,21 @@ Attempt the call. Do not skip because you are “unsure the tool exists”. If t
 
 Do **not** `git push`. Do **not** invoke skill `create-pr`. Do **not** run `gh pr create`. The shipping draft comes later, after engineer-review, `propose-commit`, and `update-docs`.
 
-## 2b. Uncommitted change set (mandatory when ahead is empty)
+## 2b. Uncommitted change set (when ahead is empty)
 
 Product pipelines may have **zero commits** on the feature branch ahead of base until `propose-commit`. The merge-base pull request tab can be empty even when the work tree is full of changes.
 
-For **each** repo in the map, after checkout:
+For **each** repo in the map, after checkout, note whether `git rev-list --count <base>..<branch>` is `0` or `git status --porcelain` is non-empty. The human may need to rely on the working tree view; do **not** create a placeholder commit to feed the tab.
 
-1. Run `git -C <open-folder> status --porcelain` and `git -C <open-folder> diff` (and `git diff --cached` if needed).
-2. If `git rev-list --count <base>..<branch>` is `0` **or** the porcelain output is non-empty, paste or summarize in chat: dirty paths + a concise diff summary (cap huge diffs; point to paths).
-3. State clearly that the pull request tab may be empty until commits exist; the human is reviewing the **working tree**.
-4. **Do not** create a placeholder commit to feed the tab.
+### No Local Diff canvas here
 
-Keep attempting `SetActiveBranch` (step 2) for checkout visibility.
+Do **not** run skill `review-local-diff` or build the Local Diff Review canvas during finish-plan. The human draft Files changed look belongs to skill `human-pr-review-gate` inside `create-pr` after the draft exists. For zero-ahead / uncommitted trees, the pull request tab may be empty — that is expected; do not paste a full `git diff` unless the human asks. After `skip` / `approve` / `done`, engineer-review runs.
 
 ## 3. Then ask HITL — pipeline continues
 
 Only after steps 1–2b were attempted, ask skill `hitl-choice` preset **Finish-plan / engineer-review / multi-repo HITL**.
 
-In the question prompt, include each `repo → branch` so the human can open the tab. State clearly that this is their own look at the diff, not the end of the pipeline: after `approve` / `done` / `skip`, engineer-review starts.
+In the question prompt, include each `repo → branch` so the human can open the tab. State clearly that this is their own look at the diff, not the end of the pipeline: after `approve` / `done` / `skip`, engineer-review starts. Typed token `fixes` starts the fix cycle (see skill `finish-plan`).
 
 Do not ask Pipeline finale.
 
@@ -75,4 +72,5 @@ Do not ask Pipeline finale.
 - Never treat a linked worktree as the human's open folder.
 - Never skip `SetActiveBranch` for a repo that was checked out.
 - Never invoke `create-pr` here. Never `gh pr create`. Never `gh pr ready`. Never merge. Never ask Pipeline finale.
+- Never vendor the `review-local-diff` skill body into this kit.
 - After `skip` / `approve` / `done`, continue `finish-plan` into engineer-review. Do not stop as if the pipeline were finished.

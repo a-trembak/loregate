@@ -30,12 +30,22 @@ count_re() {
   echo "$n"
 }
 
-# Banned digest headings / patterns (EN + common UA labels from bad runs)
-if printf '%s\n' "$BODY" | grep -E -iq -- '^#{1,3}[[:space:]]*(blockers|блокери|also \(p1\)|також \(p1\)|verdict)([[:space:]]|$)'; then
-  fail "forbidden digest heading (Verdict/Blockers/Блокери) — use Findings with Where + snippet"
+# Banned digest headings / patterns (EN + common non-English compact labels from bad runs).
+# Keep language-aware: detect forbidden *shapes*, not "all Cyrillic".
+# Ukrainian «Блокери» / «Також» remain banned as compact digests (not as a language ban).
+# Russian digest headings (Блокеры / Также) are also banned shapes; Russian prose is a policy violation (see below).
+if printf '%s\n' "$BODY" | grep -E -iq -- '^#{1,3}[[:space:]]*(blockers|блокери|блокеры|also \(p1\)|також \(p1\)|также \(p1\)|verdict)([[:space:]]|$)'; then
+  fail "forbidden digest heading (Verdict/Blockers compact digest) — use Findings with Where + snippet"
 fi
 if printf '%s\n' "$BODY" | grep -E -iq -- '^Verdict:'; then
   fail "leading Verdict: digest line is forbidden as the report body"
+fi
+
+# Sanctions policy: reject agent review prose that looks like Russian (not Ukrainian).
+# Heuristic: Russian-only letters ы/э/ъ (Ukrainian uses і/ї/є/ґ instead). Code fences already stripped.
+# This does NOT ban Ukrainian. False positives on mixed quotes are possible — prefer Findings rebuild.
+if printf '%s\n' "$BODY" | grep -Eq -- '[ыэъЫЭЪ]'; then
+  fail "Russian-script markers (ы/э/ъ) in review prose — sanctions policy forbids Russian; rewrite in the selected non-Russian pipeline language"
 fi
 
 # F1 / C1 / C_CR1 / api:C1 / C1@api
@@ -48,6 +58,7 @@ WHERE="$(count_re '\*\*Where:\*\*')"
 JUMP="$(count_re 'Jump:')"
 FILE_LINK="$(count_re 'File:')"
 CONTEXT="$(count_re '\*\*Context:\*\*')"
+WHEN_SHOWS="$(count_re '\*\*When it shows up:\*\*')"
 RECOMMENDATION="$(count_re '\*\*Recommendation:\*\*')"
 RECOMMENDED_MARK="$(count_re '\(recommended\)')"
 FENCES="$(grep -E -c -- '^```' "$FILE" || true)"
@@ -81,6 +92,9 @@ else
     fail "each finding needs a code fence snippet (found $FENCE_BLOCKS fences for $FINDINGS findings)"
   fi
   if [[ "$C_FINDINGS" -gt 0 ]]; then
+    if [[ "$WHEN_SHOWS" -lt "$C_FINDINGS" ]]; then
+      fail "each C# clarify needs **When it shows up:** (found $WHEN_SHOWS When it shows up for $C_FINDINGS C findings)"
+    fi
     if [[ "$RECOMMENDATION" -lt "$C_FINDINGS" ]] && [[ "$RECOMMENDED_MARK" -lt "$C_FINDINGS" ]]; then
       fail "each C# clarify needs **Recommendation:** or (recommended) (found $RECOMMENDATION Recommendation / $RECOMMENDED_MARK (recommended) for $C_FINDINGS C findings)"
     fi
@@ -92,8 +106,17 @@ if [[ "$FAIL" -ne 0 ]]; then
   exit 1
 fi
 
+# Narrow Coverage enum: if jpa_result_type appears outside fences, value must be allowed.
+if printf '%s\n' "$BODY" | grep -E -q -- 'jpa_result_type'; then
+  if ! printf '%s\n' "$BODY" | grep -E -q -- 'jpa_result_type:[[:space:]]*(matched|mismatched|skipped|n/a)\b'; then
+    fail "jpa_result_type must be one of matched|mismatched|skipped|n/a when present"
+    echo "Rebuild per skills/engineer-review/references/feedback-format.md and forbidden-formats.md" >&2
+    exit 1
+  fi
+fi
+
 echo "OK: $FINDINGS finding(s) with Context/Where/Jump/File + code fences"
 if [[ "$C_FINDINGS" -gt 0 ]]; then
-  echo "OK: $C_FINDINGS C finding(s) with Recommendation/(recommended)"
+  echo "OK: $C_FINDINGS C finding(s) with When it shows up + Recommendation/(recommended)"
 fi
 exit 0

@@ -26,7 +26,7 @@ Manual checks for kit harness inventory and the full regression bench.
    bash scripts/harness-bench.sh
    ```
 
-   Expect: every `scripts/tests/*.sh` runs with a duration line; trajectory validate + fixture score run; a new `evals/harness/reports/<timestamp>.json` with `"ok": true`; process exit 0.
+   Expect: every `scripts/tests/*.sh` runs with a duration line; trajectory validate + fixture score run; a new `evals/harness/reports/<timestamp>.json` with `"ok": true` and a `metrics` object (`quality.pass_rate`, `speed.p50_duration_s` / `p95_duration_s`, `speed.slowest`); process exit 0.
 
 4. **Re-read health with the new report:**
 
@@ -41,6 +41,9 @@ Manual checks for kit harness inventory and the full regression bench.
    ```bash
    bash scripts/tests/harness-health-test.sh
    bash scripts/tests/harness-bench-test.sh
+   bash scripts/tests/security-hardening-checklist-test.sh
+   bash scripts/tests/review-response-quality-test.sh
+   bash scripts/tests/pipeline-metrics-test.sh
    ```
 
 ## Pass criteria
@@ -49,4 +52,13 @@ Manual checks for kit harness inventory and the full regression bench.
 - [ ] Active cases are classified from `skills/trajectory-score/SKILL.md`
 - [ ] `/csp-harness-status` does not write gates
 - [ ] Full bench exits 0 and writes a report under `evals/harness/reports/`
+- [ ] Report includes `metrics.quality` (pass rates), `metrics.speed` (p50/p95/slowest), and `metrics.review_response_quality`
+- [ ] `bash scripts/tests/pipeline-metrics-test.sh` exits 0 (live JSONL journal for consumer pipeline runs)
+- [ ] `python3 scripts/harness-health.py` shows quality/speed lines when a bench report exists
 - [ ] Live report `*.json` stays gitignored (`.gitkeep` remains)
+- [ ] Diagrams + plain-language guide exist: [`../pipeline-metrics-guide.md`](../pipeline-metrics-guide.md) (images under `docs/superpowers/images/`)
+
+## Related reading
+
+- Plain-language guide with architecture pictures: [`../pipeline-metrics-guide.md`](../pipeline-metrics-guide.md)
+- English harness README: [`../../../evals/harness/README.md`](../../../evals/harness/README.md)

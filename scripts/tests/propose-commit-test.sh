@@ -2,6 +2,8 @@
 # Contract: product commits only after propose-commit + approve-commit.
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
+# shellcheck source=lib-assert.sh
+source "$(dirname "$0")/lib-assert.sh"
 fail=0
 
 assert_file() {
@@ -36,13 +38,14 @@ assert_no_grep() {
 
 assert_file "skills/propose-commit/SKILL.md"
 assert_file "skills/hitl-choice/SKILL.md"
+assert_file "skills/hitl-choice/references/presets.md"
 assert_file "skills/software-developer/SKILL.md"
 assert_file "skills/bug-fix/SKILL.md"
 assert_file "skills/create-pr/SKILL.md"
 assert_file "skills/engineer-review/SKILL.md"
 assert_file "skills/update-docs/SKILL.md"
-assert_file "commands/csp-start-task.md"
-assert_file "commands/csp-start-issue-task.md"
+assert_file "commands/lgt-start-task.md"
+assert_file "commands/lgt-start-issue-task.md"
 assert_file "skills/finish-plan/references/review-surface.md"
 assert_file "scripts/pipeline-gates.sh"
 
@@ -53,10 +56,13 @@ assert_grep skill_marker "skills/propose-commit/SKILL.md" "commit-approved"
 assert_grep skill_no_push "skills/propose-commit/SKILL.md" "Do not.*git push|never.*git push|Do \\*\\*not\\*\\* \`git push\`"
 assert_grep skill_no_pr "skills/propose-commit/SKILL.md" "pull request"
 assert_grep skill_review_pre "skills/propose-commit/SKILL.md" "engineer-review"
+assert_grep skill_never_draft "skills/propose-commit/SKILL.md" "draft|gh pr create"
+assert_no_grep skill_no_local_diff "skills/propose-commit/SKILL.md" "local-diff-review-gate"
+assert_grep skill_never_opens_draft "skills/propose-commit/SKILL.md" "Never.*draft|never open.*draft|create-pr owns"
 assert_grep skill_no_add_all "skills/propose-commit/SKILL.md" "git add -A|git add \\."
 
-assert_grep hitl_preset "skills/hitl-choice/SKILL.md" "Propose commit"
-assert_grep hitl_token "skills/hitl-choice/SKILL.md" "approve-commit"
+assert_grep hitl_preset "skills/hitl-choice/references/presets.md" "Propose commit"
+assert_grep hitl_token "skills/hitl-choice/references/presets.md" "approve-commit"
 
 assert_grep sd_no_commit "skills/software-developer/SKILL.md" "Never.*git commit|do not.*git commit|no product commit|forbid.*git commit"
 assert_grep bf_no_commit "skills/bug-fix/SKILL.md" "Never.*git commit|do not.*git commit|no product commit|forbid.*git commit"
@@ -70,9 +76,9 @@ assert_grep docs_repo_no_commit "skills/update-docs/SKILL.md" "docs_repo.*uncomm
 
 assert_grep er_handoff "skills/engineer-review/SKILL.md" "propose-commit"
 assert_grep docs_residual "skills/update-docs/SKILL.md" "propose-commit"
-assert_grep start_full "commands/csp-start-task.md" "propose-commit"
-assert_grep start_fast "commands/csp-start-task.md" "propose-commit"
-assert_grep start_issue "commands/csp-start-issue-task.md" "propose-commit"
+assert_grep_start_task start_full "propose-commit"
+assert_grep_start_task start_fast "propose-commit"
+assert_grep start_issue "commands/lgt-start-issue-task.md" "propose-commit"
 
 assert_grep surface_uncommitted "skills/finish-plan/references/review-surface.md" "git status|git diff|uncommitted"
 assert_grep gates_kind "scripts/pipeline-gates.sh" "commit-approved"

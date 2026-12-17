@@ -45,7 +45,7 @@ source "$hook_dir/resolve-kit-path.sh"
 pg_lib="$(csp_hook_pipeline_gates "$root" || true)"
 
 if [[ -z "$pg_lib" || ! -f "$pg_lib" ]]; then
-  emit_followup "pipeline-gates helper missing. Set .cursor/cursor-spells-kit-path (or ~/.cursor/cursor-spells-kit-path) to the cursor-spells checkout, then run csp install."
+  emit_followup "pipeline-gates helper missing. Set .cursor/cursor-spells-kit-path (or ~/.cursor/cursor-spells-kit-path) to the Loregate / cursor-spells checkout, then run lgt install."
   exit 0
 fi
 
@@ -72,7 +72,7 @@ if [[ -n "$plan_path" ]]; then
       if [[ "$kind" == "plan-gate" ]]; then
         message="Plan-gate marker still present (${rel_gate}, plan: ${plan_path}). Wait for approve-plan or revise before running the critic or dispatching Task 1."
       else
-        message="Critique-gate marker still present (${rel_gate}, plan: ${plan_path}). implementation-critic has blocking findings or accept-risk items pending. Resolve them (revise the plan via /csp-approve-plan, or reply accept F<id>) before dispatching Task 1."
+        message="Critique-gate marker still present (${rel_gate}, plan: ${plan_path}). implementation-critic has blocking findings or accept-risk items pending. Resolve them (revise the plan via /lgt-approve-plan, or reply accept F<id>) before dispatching Task 1."
       fi
       emit_followup "$message"
       exit 0

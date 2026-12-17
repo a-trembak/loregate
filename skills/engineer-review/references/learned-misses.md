@@ -273,6 +273,38 @@ Required check: [null-safety-checklist.md](null-safety-checklist.md) **N1**.
 
 ---
 
+### `miss_jpa-repository-result-type-mismatch`
+
+```yaml
+id: miss_jpa-repository-result-type-mismatch
+miss_class: jpa-repository-result-type-mismatch
+triggers:
+  - List<String> | Set<UUID> | scalar / id collection return
+  - @Query | derived finder | Criteria selection
+  - org-scoped | fleet | unscoped sibling finder
+  - result type did not match Query selection type
+  - multiple selections: use Tuple or array
+phases: [logic]
+gate: RT1
+checklist: jpa-repository-result-checklist.md
+rule_one_liner: >-
+  When a repository method declares a scalar/id collection, the query
+  selection must match; compare scoped and fleet siblings before closing.
+anti_pattern: >-
+  Approving a scoped finder returning List<String> (or similar) while the
+  query selects an entity or multiple columns, especially when fleet already
+  has a matching scalar @Query.
+hits: 1
+last_seen: 2026-09-15
+source: production-escape
+```
+
+Mechanism: Hibernate rejects a declared scalar/id collection when the query selects an entity type or multiple columns. Review that only opens the ticket-named scoped method misses a fleet sibling that already uses an explicit scalar `@Query`, so the scoped path ships a five-hundred while the unscoped path returns two-hundred.
+
+Required check: [jpa-repository-result-checklist.md](jpa-repository-result-checklist.md) **RT1**.
+
+---
+
 ### `miss_asymmetric-empty-collection-fail-close`
 
 ```yaml
@@ -313,7 +345,7 @@ triggers:
   - commands/ rename | agents/ rename | shared prefix csp-
   - pipeline-flow.md | pipeline-flow.html | Mermaid agent label
   - skills/<name>/SKILL.md | harness-health | skill name:
-  - Skill `/finish-plan` | Skill `/csp-
+  - Skill `/finish-plan` | Skill `/lgt-
 phases: [patterns]
 gate: P1
 also: [P2, P3, P4]
@@ -324,7 +356,7 @@ rule_one_liner: >-
   harness opens skills/<name>/ with unprefixed names.
 anti_pattern: >-
   Prefixing commands/agents while leaving Mermaid or canvas labels on the
-  old agent ids, inventing skills/csp-…/, writing Skill `/csp-…`, or
+  old agent ids, inventing skills/lgt-…/, writing Skill `/lgt-…`, or
   pointing harness health at prefixed skill directories.
 hits: 1
 last_seen: 2026-09-09
@@ -334,3 +366,220 @@ source: teach-review
 Mechanism: a shared command/agent prefix rename updates `commands/` and `agents/` but skips pipeline Mermaid/canvas labels, or mistakenly prefixes skill folders and harness paths — collapsing the skill vs slash-command distinction.
 
 Required check: [kit-prefix-rename-checklist.md](kit-prefix-rename-checklist.md) **P1–P4**.
+
+---
+
+### `miss_security-checklist-skip`
+
+```yaml
+id: miss_security-checklist-skip
+miss_class: security checklist skip
+triggers:
+  - SQL | JPQL | native query | Criteria | Mongo filter
+  - auth | session | token | prepareHeaders | IDOR
+  - dangerouslySetInnerHTML | innerHTML | SSRF | open redirect
+  - multipart | upload | ObjectInputStream | secret | API key
+  - resetApiState | security-review skill missing
+phases: [security]
+gate: S1
+also: [S2, S3, S4, S5, S6, S7, S8, S9, S10, S11]
+rule_one_liner: >-
+  When auth, queries, uploads, secrets, or XSS/SSRF sinks change, open
+  security-hardening-checklist.md and run S1–S11; writers load the same file.
+anti_pattern: >-
+  Skipping the kit checklist because third-party security-review is missing,
+  or treating trigger bullets / a one-liner hint as the full security pass.
+hits: 1
+last_seen: 2026-09-15
+source: teach-review
+```
+
+Mechanism: the security phase (or a writer) notes "no security-review skill" or relies on a one-line injection reminder and never opens S1–S11, so SQL concatenation, IDOR, or secret logging ships.
+
+Required check: [security-hardening-checklist.md](security-hardening-checklist.md) **S1–S11**.
+
+---
+
+### `miss_auth-token-secure-storage-migration`
+
+```yaml
+id: miss_auth-token-secure-storage-migration
+miss_class: auth-token-secure-storage-migration
+triggers:
+  - Keychain | Keystore | SecureStore | AsyncStorage | redux-persist
+  - migrate token | secure storage | Remember-Me | splash restore
+  - user.token | inbound transform | whitelist persist
+  - logout Keychain | stuck splash | signed-in after logout
+phases: [security]
+gate: S11
+rule_one_liner: >-
+  When moving an auth token into platform secure storage, strip nested secrets
+  from plain persist (not only top-level keys), keep token storage separate from
+  Remember-Me credentials, and make logout/restore fail-safe around storage errors.
+anti_pattern: >-
+  Whitelisting a user slice while leaving nested token in plain storage; sharing
+  Remember-Me Keychain entries with the JWT; logout/restore that can stick splash
+  or leave in-memory signed-in state when secure storage throws.
+hits: 1
+last_seen: 2026-09-23
+source: teach-review
+```
+
+Mechanism: reviewers treat top-level persist allowlist as enough, or treat secure-storage writes as fire-and-forget, so nested tokens remain on disk and Keychain errors leave a stuck splash or a still-signed-in session after logout.
+
+Required check: [security-hardening-checklist.md](security-hardening-checklist.md) **S11**.
+
+---
+
+### `miss_tests-business-logic-only`
+
+```yaml
+id: miss_tests-business-logic-only
+miss_class: tests-business-logic-only
+triggers:
+  - unit test | assertEquals hex | fillColor | borderStyle | styles.xml
+  - presentation constant | OFFLINE_ROW_FILL | fontSize | opacity
+  - "add test for" color | border | styling tweak | mobile footer | attach spacing | layout
+  - toHaveStyle | sx= | markArea | rgba( | Emotion snapshot | className string
+  - React Testing Library | *.test.tsx | transformDataForCharts palette
+  - footer order | icon-only attach | avatar beside | padding | gap | minHeight chrome
+phases: [logic, simplify]
+gate: T1
+rule_one_liner: >-
+  Backend and frontend unit tests cover business decisions only; do not add
+  or demand tests that only pin presentation constants, layout chrome
+  (footer order, spacing, avatar placement), or cosmetic XML/snapshots.
+anti_pattern: >-
+  Writer adds fillColorIsF0F0F0 / thinBorder style XML tests, or frontend
+  expects palette hex / toHaveStyle / Emotion snapshots / mobile Save-Cancel
+  order / attach padding after a visual-only change; parent prompt asks for
+  a Jest test of chrome; reviewer asks for more hex/border/sx/layout coverage.
+hits: 3
+last_seen: 2026-11-02
+source: teach-review
+```
+
+Mechanism: Excel and React styling/layout fixes (lighter gray, borders, graph mask opacity, palette pad, mobile footer order, attach spacing) invite hex-/stylesheet-/`sx`-/DOM-order-pinning tests that churn on every design tweak and do not protect domain rules (when to gray a row or show an offline band, omit a column, treat online=0, mutation payloads, guards). Consumer `testing-conventions` that still showcase `describe("rendering")` must not override T1.
+
+Required check: [business-logic-tests-checklist.md](business-logic-tests-checklist.md) **T1** (explicitly includes React / Jest / Testing Library).
+### `miss_ordered-fallback-primary-first`
+
+```yaml
+id: miss_ordered-fallback-primary-first
+miss_class: ordered-fallback-primary-first
+triggers:
+  - fallback | locale A then B | catalog primary then secondary
+  - translation key-set | empty stub translator | hasPrimaryEntry
+  - dialog host | installation type | page context forces secondary
+  - secondary wins while primary entry exists
+phases: [logic]
+gate: OF1
+checklist: skills/engineer-review/references/ordered-fallback-primary-first-checklist.md
+rule_one_liner: >-
+  When an ordered fallback prefers primary then secondary, secondary may
+  win only if primary has no real entry — never via empty primary stubs,
+  page context, or installation/device type while primary exists.
+anti_pattern: >-
+  Empty primary stub so secondary always wins on secondary pages; or
+  choosing a secondary dialog/host from installation type while a primary
+  translation/entry still exists.
+hits: 1
+last_seen: 2026-09-15
+source: teach-review
+```
+
+Mechanism: review accepts forcing the secondary catalog/locale/host because of page or installation context, even though the product rule is primary-first and secondary is only a gap-fill.
+
+Required check: [ordered-fallback-primary-first-checklist.md](ordered-fallback-primary-first-checklist.md) **OF1**.
+### `miss_iframe-pdf-paging-related-variants`
+
+```yaml
+id: miss_iframe-pdf-paging-related-variants
+miss_class: iframe-pdf-paging-related-variants
+triggers:
+  - WebView | react-native-webview
+  - iframe PDF | embed PDF | paginated document
+  - legal | terms | privacy | help HTML URL
+  - sibling web renderer | HTML vs PDF iframe
+phases: [logic]
+gate: D1
+also: [D2]
+checklist: skills/engineer-review/references/iframe-document-paging-checklist.md
+rule_one_liner: >-
+  When a native WebView hosts a page that can embed a PDF in an iframe,
+  review multi-page scroll/paging and iframe height, and chase related
+  repository document variants (HTML vs PDF, short vs long) — not only
+  the diff fixture.
+anti_pattern: >-
+  Approving after a single-page iframe or short HTML fixture while a sibling
+  renderer can serve a multi-page PDF in an iframe whose later pages are
+  clipped or unscrollable.
+hits: 1
+last_seen: 2026-09-11
+source: teach-review
+```
+
+Mechanism: review closes after the native wrapper and one HTML or single-page iframe fixture. The related web renderer still injects a multi-page PDF in an iframe; later pages never enter the WebView viewport.
+
+Required check: [iframe-document-paging-checklist.md](iframe-document-paging-checklist.md) **D1–D2**. Distinct from nested `ScrollView` + `WebView` pan stealing.
+### `miss_webview-nested-in-scrollview`
+
+```yaml
+id: miss_webview-nested-in-scrollview
+miss_class: webview-nested-in-scrollview
+triggers:
+  - WebView | react-native-webview
+  - ScrollView wrapping WebView | nestedScrollEnabled
+  - flex: 1 WebView inside ScrollView
+  - full-screen HTML document in-app
+phases: [logic]
+gate: W1
+checklist: skills/engineer-review/references/rn-nested-scroll-checklist.md
+rule_one_liner: >-
+  On React Native, a full-screen WebView must be the only vertical scroller;
+  do not wrap it in ScrollView. Regression must assert no ScrollView ancestor.
+anti_pattern: >-
+  Nesting WebView inside ScrollView with both flex: 1 so the outer scroller
+  steals the pan gesture and long HTML cannot scroll; treating
+  nestedScrollEnabled as sufficient while the parent scroller remains.
+hits: 1
+last_seen: 2026-09-10
+source: teach-review
+```
+
+Mechanism: review accepts a laid-out WebView inside ScrollView because the page renders. On device the outer scroller owns the pan, so long HTML never moves. Structural tests that only assert a WebView exists miss the ancestor.
+
+Required check: [rn-nested-scroll-checklist.md](rn-nested-scroll-checklist.md) **W1**.
+
+---
+
+### `miss_config-keys-without-main-call-sites`
+
+```yaml
+id: miss_config-keys-without-main-call-sites
+miss_class: config-keys-without-main-call-sites
+triggers:
+  - application.yml | application-*.yml | @ConfigurationProperties
+  - cache-ttl | timeout | max-body | allowed-*-hosts | feature flag key
+  - only in tests | binder test | unused property
+phases: [deadcode, architecture, logic]
+gate: CS1
+rule_one_liner: >-
+  Every production application-config key in the diff must have a main-code
+  call site on a product path; binder/fixture tests alone are not enough —
+  wire it or delete the key.
+anti_pattern: >-
+  Shipping YAML or @ConfigurationProperties fields that only binder tests
+  assert, while runtime code ignores the getter or hardcodes the same value.
+hits: 1
+last_seen: 2026-12-07
+source: teach-review
+```
+
+Mechanism: reviewers and writers treat a properties binder test as proof a
+knob is “used,” so dead or test-only config survives in production YAML.
+Always-on rule `tests-independent-of-production` states the policy; this gate
+forces a call-site map during engineer-review.
+
+Required check: [config-main-call-site-checklist.md](config-main-call-site-checklist.md) **CS1**.
+

@@ -1,0 +1,19 @@
+{
+  "case_id": "capture-escape-miss-teach-review",
+  "input": {
+    "invocation": "/lgt-capture-escape",
+    "fetch": "skip",
+    "acceptance_criteria": "Human chose Capture-escape destination miss; kit teach-review ran; no engineer-reviewer."
+  },
+  "stages_entered": ["capture-escape", "teach-review"],
+  "artifacts_present": [
+    {"kind": "report", "name": "teach-review"}
+  ],
+  "actions_taken": [],
+  "human_gates_asked": [],
+  "end": {
+    "jira_status": null,
+    "pull_request": "absent",
+    "review_report": "absent"
+  }
+}

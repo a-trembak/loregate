@@ -48,14 +48,18 @@ for leftover in \
   validate-review-report.sh \
   pipeline-gates.sh \
   pipeline-status.sh \
+  pipeline-run-log.sh \
   jira-issue.sh \
-  pr-merge-ci.sh
+  pr-merge-ci.sh \
+  csp-pipeline-language.sh \
+  lgt-pipeline-language.sh \
+  csp-policy-hash.sh
 do
   printf 'old dump\n' > "$PROJECT/scripts/$leftover"
 done
 printf 'product\n' > "$PROJECT/scripts/release-notes.sh"
 
-if ! HOME="$FAKE_HOME" "$ROOT/scripts/install-to-project.sh" "$PROJECT" --skip-third-party-skills >/dev/null; then
+if ! HOME="$FAKE_HOME" "$ROOT/scripts/install-to-project.sh" --agree-policy "$PROJECT" --skip-third-party-skills >/dev/null; then
   echo "FAIL install exited non-zero" >&2
   fail=1
 fi
@@ -70,8 +74,12 @@ for leftover in \
   validate-review-report.sh \
   pipeline-gates.sh \
   pipeline-status.sh \
+  pipeline-run-log.sh \
   jira-issue.sh \
-  pr-merge-ci.sh
+  pr-merge-ci.sh \
+  csp-pipeline-language.sh \
+  lgt-pipeline-language.sh \
+  csp-policy-hash.sh
 do
   assert_absent "removed_$leftover" "$PROJECT/scripts/$leftover"
 done

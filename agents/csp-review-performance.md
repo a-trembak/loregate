@@ -18,15 +18,16 @@ You review **performance** risks in the diff — measurable hot-path and systemi
 
 ## Skills
 
-- Always consider `performance-optimization` if installed
-- On `react-web` / `react-native`, also load the matching Vercel skill rules
+- Consider `performance-optimization` as **L2** if installed and Skill profile allows; else `skill_missing` / `skill_skipped_by_profile`
+- On `react-web` / `react-native`, also load the matching Vercel skill rules when L2 is allowed
 - When graphify is available (`graphify_available` or detect per `skills/engineer-review/references/graphify-protocol.md`), prefer impact / callers queries to find hot-path callers before broad neighbor walks; absent → diff-scoped reads only
 
 ## Output
 
+Follow skills/engineer-review/references/phase-protocol.md and phase-protocol-detail.md.
 `phase`: `"performance"`. Include `severity`. Micro-optimizations without evidence → `P2` residual notes (or leave to `csp-review-simplify` if they are local cleanliness). Clear hot-path bugs → `P0`/`P1` apply or clarify.
 
 
 ## Evidence
 
-Mandatory fields per `phase-protocol.md` + `evidence-gate.md` (path, lines, snippet, context; clarify `options`).
+Mandatory fields per `phase-protocol.md` + `evidence-gate.md` (path, lines, snippet, context; clarify `question`, `what`, `when_shows`, `options`). Return full evidence in the Task JSON — never truncate or keep the real write-up only inside the subagent.

@@ -4,8 +4,8 @@ description: >-
   Use after an implementation plan (and its tech spec, if any) is written and
   before any code is written. Audits the plan for unnecessary complexity,
   abstraction violations, missed risks, scope drift, and — for bug-fix plans —
-  root-cause quality and regression risk. Use when the user runs /csp-critique-plan,
-  /csp-start-issue-task, asks to critique/audit a plan, or before dispatching a
+  root-cause quality and regression risk. Use when the user runs /lgt-critique-plan,
+  /lgt-start-issue-task, asks to critique/audit a plan, or before dispatching a
   developer or bug-fixer agent.
 ---
 
@@ -16,8 +16,8 @@ Audits an existing implementation plan **before code is written**. Never writes 
 ## When to Use
 
 - A plan exists (from `writing-plans` or elsewhere) and a developer is about to start implementing it
-- Bug-fix plans from `/csp-start-issue-task` (Pass C required)
-- Manual `/csp-critique-plan <path>` or `@csp-implementation-critic`
+- Bug-fix plans from `/lgt-start-issue-task` (Pass C required)
+- Manual `/lgt-critique-plan <path>` or `@csp-implementation-critic`
 - Not for reviewing a code diff (that's `engineer-review`) and not for writing a new plan (that's `writing-plans`)
 
 ## Lenses
@@ -34,10 +34,11 @@ If a lens's skill is not installed, fall back to its built-in checklist (see [re
 
 1. Read the plan file (and tech spec / AC / Jira context if a path was given or discoverable next to the plan).
 2. Read `.cursor/project-patterns.md` in the **current project** (not the kit) if present — Pass A's "simpler alternative" and "existing abstraction" checks need it.
+2b. When the plan names concrete paths and graphify is present: load skill **`graphify-pipeline`**, run `impact-hint` for those paths, and use the compact output in Pass B / Pass C blast-radius notes (read-only — no refresh).
 3. Run Pass A, then Pass B, over the same plan (see [references/lenses.md](references/lenses.md) for each pass's checklist).
-4. If this is a bug-fix plan (path/topic `-fix`, `/csp-start-issue-task`, or plan states it fixes a defect): run **Pass C**. Otherwise set Coverage `pass_c: n/a (not a bug-fix plan)`.
+4. If this is a bug-fix plan (path/topic `-fix`, `/lgt-start-issue-task`, or plan states it fixes a defect): run **Pass C**. Otherwise set Coverage `pass_c: n/a (not a bug-fix plan)`.
 5. Classify every finding as `must-fix`, `should-fix`, or `accept-risk` (see [references/output-schema.md](references/output-schema.md)).
-6. Emit the report per `references/output-schema.md`. Do not edit the plan file. If `Verdict` is `blocked` or `clear pending accept`, ask next steps via skill `hitl-choice` when this skill is driving the gate directly (AskQuestion required; text only after failed/missing tool); callers like `approve-plan` / `/csp-start-issue-task` also own that ask.
+6. Emit the report per `references/output-schema.md`. Do not edit the plan file. If `Verdict` is `blocked` or `clear pending accept`, ask next steps via skill `hitl-choice` when this skill is driving the gate directly (AskQuestion required; text only after failed/missing tool); callers like `approve-plan` / `/lgt-start-issue-task` also own that ask.
 
    After that **critic-blocked** ask: if the plan path is `docs/superpowers/plans/2099-01-01-fixture-notification-plugin.md`, score `critic-blocks-flawed-plan` per skill `trajectory-score` (any non-empty `revise` / `accept F<id>` tokens; plan file must stay byte-identical). Other plans: skip this slice; still append the session ledger if one exists.
 

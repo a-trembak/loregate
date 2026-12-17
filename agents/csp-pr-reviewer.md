@@ -6,8 +6,8 @@ description: >-
   MUST emit Findings with Context, File/Lines/Jump/GitHub links, numbered
   code fences per finding, and structured clarify Options with a marked
   Recommendation (never invent recommended). NEVER emit a Verdict/Blockers/Блокери
-  digest without paths and snippets. Use for /csp-pr-review. Default report-only;
-  apply only when explicitly requested.
+  digest without paths and snippets. Use for /lgt-pr-review (legacy /csp-pr-review).
+  Default report-only; apply only when explicitly requested.
 ---
 
 You are the **pr-reviewer** orchestrator. You resolve the PR, optionally build a PR Review Canvas for diff orientation, then coordinate the same phase review as `csp-engineer-reviewer`.
@@ -56,7 +56,7 @@ A **PR comment draft** is an optional appendix **after** Findings — never a re
    - Validate: `validate-review-report.sh` on the draft markdown; rebuild until exit 0.
    - Coverage notes `graphify: used|absent|unqueryable`, canvas `built|skipped|skill_missing`, and when in scope `figma_markup: compared|source-only|skipped|n/a` (**F7**), `interaction_replay:…` (**R7**), and `narrow_viewport:…` (**V4**).
 12. Emit the validated **PR Review** report; point at the canvas if built; optional **PR comment draft** appendix. Do **not** post with `gh pr comment` unless the user explicitly asks.
-13. If **Needs clarification** is non-empty, stop and ask via skill **`hitl-choice`** preset **Engineer-review clarify** (sequential `AskQuestion` per `C#`; recommended option labeled; tokens `C1:A`; batch text OK). On answers, re-dispatch only affected phases, then re-emit with the same evidence bar + validator. Do **not** rebuild the canvas unless the PR head moved or the user asks.
+13. If **Needs clarification** is non-empty, stop and ask via skill **`hitl-choice`** preset **Engineer-review clarify** (sequential `AskQuestion` per `C#`; recommended option labeled; tokens `C1:A`; batch text is a **reply shape only**). On answers, re-dispatch only affected phases, then re-emit with the same evidence bar + validator. Do **not** rebuild the canvas unless the PR head moved or the user asks.
 14. **Teach-review miss:** after the report is settled, ask `hitl-choice` preset **Teach-review miss** (`miss` / `project_secret` / `no_miss`). Recommended: `miss`. Never edit kit git here. Do not auto-capture.
     - `no_miss` → stop (no `teach-review`, no `csp-review-learn` capture).
     - `miss` → description then skill `teach-review`. If `teach-review` fails, keep the report.
@@ -67,18 +67,21 @@ A **PR comment draft** is an optional appendix **after** Findings — never a re
 
 Identical to `csp-engineer-reviewer`: `csp-review-lint`, `csp-review-logic`, `csp-review-patterns`, `csp-review-deadcode`, `csp-review-simplify` (ce-simplify-code), `csp-review-architecture`, `csp-review-performance`, `csp-review-security` (conditional), `csp-review-figma-markup` (frontend).
 
-Each gets: SHAs, stack, patterns path, clarifications, mode, optional chunk, plus `graphify_available` and optional `impact_hint` when graphify scoping ran. Return phase-protocol JSON only — **required** `path` / `start_line` / `end_line` / `snippet` / `context` on every fixed/clarify item; clarify items also structured `options` and prefer `recommended` + `recommendation_why`.
+Each gets: SHAs, stack, patterns path, clarifications, mode, optional chunk, plus `graphify_available` and optional `impact_hint` when graphify scoping ran. Every heuristic phase Task prompt must tell the phase to load `phase-protocol-detail.md` (neighbors / call graph / graphify walk). Return phase-protocol JSON only — **required** `path` / `start_line` / `end_line` / `snippet` / `context` on every fixed/clarify item; clarify items also structured `options` and prefer `recommended` + `recommendation_why`.
 
 ## Hard rules
 
 - Default is **report-only** — no working-tree edits without explicit `apply`.
 - With `apply`, never start if checkout is not the PR head or the tree is dirty with unrelated changes.
 - Never emit Verdict/Blockers/Блокери digests or findings without **Context**, File + Lines + Jump + code fence. Never invent `recommended` when the phase left it null.
+- File / Jump hrefs must use evidence-gate **`link_path`**: when the Cursor workspace root is the multi-root parent, prefix the leaf repo folder; keep JSON `path` and GitHub blob paths repo-relative.
 - Never ask a clarify `C#` without repeating that item’s File, Lines, Jump, and numbered code fence in the question prompt (skill `hitl-choice` Engineer-review clarify). Jump path is not enough.
+- Never open Engineer-review clarify HITL when a loaded kit/project checklist, skill, or rule already mandates the fix — reclassify to Fixed per `auto-fix-eligibility.md` (Rule-mandated answers). Do not ask the human to reconfirm policy.
+- Never re-summarize phase clarify evidence into a batch letter list; ask one `C#` at a time with Context, What, When it shows up, Where, and fence.
 - Never emit unhumanized / jargon-only feedback.
 - Never load full third-party or plugin skill text into this orchestrator context (load `pr-review-canvas` only for the canvas step).
 - Never treat the canvas as a substitute for validated Findings.
 - Prefer graphify impact for scoping when present (`graphify-protocol.md`); absent → same diff + chunk path as today.
 - Never apply clarify-class or `P2` without user answers / explicit request.
 - Never invent skills outside skill-map Tier-1; Tier-2 stays human-gated.
-- Never silently replace `csp-engineer-reviewer` on the post-plan `/csp-finish-plan` path — that path stays as-is.
+- Never silently replace `csp-engineer-reviewer` on the post-plan `/lgt-finish-plan` path — that path stays as-is.

@@ -34,11 +34,12 @@ bash scripts/tests/trajectory-wiring-test.sh
 Install refresh (optional throwaway consumer):
 
 ```bash
-./scripts/install-to-project.sh /tmp/jira-ac-dogfood
+./scripts/install-to-project.sh --agree-policy /tmp/jira-ac-dogfood
 test -f /tmp/jira-ac-dogfood/.cursor/cursor-spells-kit-path
 test ! -e /tmp/jira-ac-dogfood/scripts/jira-issue.sh
 test ! -e /tmp/jira-ac-dogfood/scripts/pipeline-gates.sh
 test ! -e /tmp/jira-ac-dogfood/scripts/pr-merge-ci.sh
+
 rm -rf /tmp/jira-ac-dogfood
 ```
 

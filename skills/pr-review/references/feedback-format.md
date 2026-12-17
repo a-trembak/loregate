@@ -25,9 +25,9 @@ The user-facing message is the full **Findings** list below — each item with *
 - **Context:** …
 - **What:** …
 - **Where:**
-  - File: [`src/foo.ts`](src/foo.ts)
+  - File: [`src/foo.ts`](<link_path>)
   - Lines: **18–24**
-  - Jump: [`src/foo.ts:18`](src/foo.ts#L18)
+  - Jump: [`src/foo.ts:18`](<link_path>#L18)
   - GitHub: [src/foo.ts#L18-L24](https://github.com/<owner>/<repo>/blob/<HEAD_SHA>/src/foo.ts#L18-L24)
 - **Why it matters:** …
 - **Ask / fix:** …
@@ -40,9 +40,9 @@ The user-facing message is the full **Findings** list below — each item with *
 - **Context:** …
 - **What:** …
 - **Where:**
-  - File: [`src/bar.ts`](src/bar.ts)
+  - File: [`src/bar.ts`](<link_path>)
   - Lines: **40–45**
-  - Jump: [`src/bar.ts:40`](src/bar.ts#L40)
+  - Jump: [`src/bar.ts:40`](<link_path>#L40)
   - GitHub: [src/bar.ts#L40-L45](https://github.com/<owner>/<repo>/blob/<HEAD_SHA>/src/bar.ts#L40-L45)
 - **Why it matters:** …
 - **Ask:** …
@@ -69,7 +69,7 @@ If a phase left `recommended` null, still list Options, omit `(recommended)` on 
 
 > **Recommendation:** none — pick based on product intent.
 
-If **Needs clarification** is non-empty, after the validated report ask via skill **`hitl-choice`** preset **Engineer-review clarify** (sequential `AskQuestion` per `C#`; recommended option labeled). Each sequential `C#` question repeats that item’s **Where** block and numbered code fence. Text fallback:
+If **Needs clarification** is non-empty, after the validated report ask via skill **`hitl-choice`** preset **Engineer-review clarify** (sequential `AskQuestion` per `C#`; recommended option labeled). Each sequential `C#` question repeats that item’s **Context**, **What**, **When it shows up**, **Where** block and numbered code fence. Batch letter lists are a **reply shape only**. Text fallback:
 
 > Prefer the buttons for each `C#` (one question at a time). Or reply in one message like `C1: A; C2: B` (or free text). I will re-run the affected phases and apply agreed fixes.
 

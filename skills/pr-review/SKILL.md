@@ -7,7 +7,7 @@ description: >-
   engineer-reviewer. Feedback must include Context, code snippets, clickable
   file:line links, english-humanizer prose, and structured clarify Options
   with a marked Recommendation. Default report-only; optional apply for the
-  author's own checkout. Use for /csp-pr-review or "review this PR".
+  author's own checkout. Use for /lgt-pr-review or "review this PR".
 ---
 
 # PR Review
@@ -16,11 +16,11 @@ Thin wrapper around `engineer-review` / `csp-engineer-reviewer` for **pull-reque
 
 ## When to Use
 
-- `/csp-pr-review [url|number|branch]` or the user asks to review a PR
+- `/lgt-pr-review [url|number|branch]` or the user asks to review a PR
 - Reviewing someone else's open PR (report-only)
 - Reviewing your own PR before merge (`apply` optional)
-- Not a substitute for post-plan `/csp-finish-plan` → engineer-review (that path stays unchanged)
-- Not for plan critique (`/csp-approve-plan` / `/csp-critique-plan`)
+- Not a substitute for post-plan `/lgt-finish-plan` → engineer-review (that path stays unchanged)
+- Not for plan critique (`/lgt-approve-plan` / `/lgt-critique-plan`)
 
 ## Arguments
 
@@ -63,8 +63,8 @@ Follow [references/pr-resolve.md](references/pr-resolve.md). Summary:
    - **Never** a Verdict / Blockers / Блокери digest — even if shorter.
    - What / Where / Why / Ask-or-fix.
 7. **Humanize** all prose with skill `english-humanizer`, then expand abbreviations with skill `plain-language-chat`, before showing the report or PR comment draft (paths and code fences unchanged). If humanizer is missing, apply that skill’s engineer-voice rules inline and note `skill_missing: english-humanizer`.
-8. Write the draft report to a temp file; run `$KIT/scripts/validate-review-report.sh`. Rebuild until exit 0, then emit. Point at the canvas (if built). Append an optional **PR comment draft** appendix only after Findings. Do not auto-post to GitHub unless the user asks; then use `gh pr comment` only when they confirm.
-9. If **Needs clarification** is non-empty, stop and ask via skill **`hitl-choice`** preset **Engineer-review clarify** (sequential `AskQuestion` per `C#`; recommended option labeled; tokens `C1:A`; batch text like `C1: A; C2: B` OK). Each sequential question repeats that item’s File, Lines, Jump, and numbered fence. On answers, re-dispatch affected phases and re-emit with the same evidence bar.
+8. Write the draft report to a temp file; run `$KIT/scripts/validate-review-report.sh` (kit path from `.cursor/cursor-spells-kit-path`). Rebuild until exit 0, then emit. Point at the canvas (if built). Append an optional **PR comment draft** appendix only after Findings. Do not auto-post to GitHub unless the user asks; then use `gh pr comment` only when they confirm.
+9. If **Needs clarification** is non-empty, stop and ask via skill **`hitl-choice`** preset **Engineer-review clarify** (sequential `AskQuestion` per `C#`; recommended option labeled; tokens `C1:A`; batch text like `C1: A; C2: B` is a **reply shape only**). Each sequential question repeats that item’s Context, What, When it shows up, File, Lines, Jump, and numbered fence. On answers, re-dispatch affected phases and re-emit with the same evidence bar.
 10. **Teach-review miss:** after the report is settled, ask `hitl-choice` preset **Teach-review miss** (`miss` / `project_secret` / `no_miss`). Recommended: `miss`. Never edit kit git here. Do not auto-capture.
     - `no_miss` → stop (no `teach-review`, no `csp-review-learn` capture).
     - `miss` → description then skill `teach-review`. If `teach-review` fails, keep the report.
@@ -79,7 +79,7 @@ Follow [references/pr-resolve.md](references/pr-resolve.md). Summary:
 
 ## Multi-repo
 
-Single-repo PRs use this path. If the workspace is multi-repo and the PR touches contracts across siblings, after the PR review note that `/csp-multi-review` / `csp-multi-repo-supervisor` may still be needed for cross-repo drift — do not invent a second PR's diff.
+Single-repo PRs use this path. If the workspace is multi-repo and the PR touches contracts across siblings, after the PR review note that `/lgt-multi-review` / `csp-multi-repo-supervisor` may still be needed for cross-repo drift — do not invent a second PR's diff.
 
 ## Context budget
 

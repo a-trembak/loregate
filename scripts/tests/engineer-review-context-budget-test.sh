@@ -40,6 +40,7 @@ SKILL="skills/engineer-review/SKILL.md"
 ORCH="agents/csp-engineer-reviewer.md"
 LOGIC="agents/csp-review-logic.md"
 ARCH="agents/csp-review-architecture.md"
+SECURITY="agents/csp-review-security.md"
 
 assert_file "$SKILL"
 assert_file "$ORCH"
@@ -56,6 +57,14 @@ assert_grep budget_heading "$SKILL" "## Context budget"
 assert_grep budget_always "$SKILL" "Always-on"
 assert_grep budget_phase "$SKILL" "Phase-only"
 assert_grep budget_merge "$SKILL" "Merge-only"
+
+# Tiny-diff skip + skill profile / load levels stay documented
+assert_grep tiny_diff_skip "skills/engineer-review/references/phase-protocol.md" "Tiny-diff heuristic phase skip"
+assert_grep skill_classes "skills/engineer-review/references/skill-map.md" "## Skill classes"
+assert_grep load_levels "skills/engineer-review/references/skill-map.md" "## Load levels"
+assert_grep skill_profile "skills/engineer-review/references/skill-map.md" "## Skill profile"
+assert_grep hitl_lazy "skills/hitl-choice/SKILL.md" "lazy load"
+assert_file "skills/hitl-choice/references/presets.md"
 
 # Always-on files named in budget
 assert_grep always_phase_proto "$SKILL" "phase-protocol\\.md"
@@ -77,8 +86,10 @@ CHECKLISTS=(
   responsive-layout-checklist
   null-safety-checklist
   jpa-criteria-checklist
+  jpa-repository-result-checklist
   styling-checklist
   learned-misses
+  security-hardening-checklist
 )
 
 for base in "${CHECKLISTS[@]}"; do
@@ -104,19 +115,85 @@ assert_grep abort_no_pack "$SKILL" "Abort does \\*\\*not\\*\\* load|abort.*not.*
 assert_grep logic_open_replay "$LOGIC" "open the full checklist"
 assert_grep logic_replay_path "$LOGIC" "interaction-replay-checklist\\.md"
 assert_grep logic_open_null "$LOGIC" "null-safety-checklist\\.md"
+assert_grep logic_open_jpa_result "$LOGIC" "jpa-repository-result-checklist\\.md"
 assert_grep arch_open_replay "$ARCH" "open the full checklist"
 assert_grep arch_replay_path "$ARCH" "interaction-replay-checklist\\.md"
+assert_grep security_open_checklist "$SECURITY" "open the full checklist"
+assert_grep security_checklist_path "$SECURITY" "security-hardening-checklist\\.md"
 
 # Canonical spine lives in skill; agent points at it
 assert_grep skill_canonical "$SKILL" "canonical spine"
 assert_grep agent_pointer "$ORCH" "Canonical spine|skill \\*\\*\`engineer-review\`\\*\\*"
 
 # Checklist bodies still exist (do not delete)
-for base in interaction-replay-checklist auth-rtk-checklist figma-markup-checklist \
-  responsive-layout-checklist null-safety-checklist jpa-criteria-checklist styling-checklist; do
+for base in \
+  interaction-replay-checklist \
+  auth-rtk-checklist \
+  figma-markup-checklist \
+  responsive-layout-checklist \
+  null-safety-checklist \
+  jpa-criteria-checklist \
+  jpa-repository-result-checklist \
+  styling-checklist \
+  security-hardening-checklist
+do
   assert_file "skills/engineer-review/references/${base}.md"
 done
 assert_file "skills/engineer-review/references/learned-misses.md"
+
+# JPA repository result-type wiring (RT1 / jpa_result_type)
+assert_file "skills/engineer-review/references/jpa-repository-result-checklist.md"
+assert_grep phase_proto_jpa_result "skills/engineer-review/references/phase-protocol.md" \
+  "jpa_result_type: matched\\|mismatched\\|skipped\\|n/a"
+assert_grep developer_jpa_repo_checklist "skills/software-developer/SKILL.md" \
+  "jpa-repository-result-checklist\\.md"
+assert_grep developer_jpa_criteria_checklist "skills/software-developer/SKILL.md" \
+  "jpa-criteria-checklist\\.md"
+assert_grep bugfix_jpa_checklist "skills/bug-fix/SKILL.md" \
+  "jpa-repository-result-checklist\\.md"
+assert_grep bugfix_jpa_criteria_checklist "skills/bug-fix/SKILL.md" \
+  "jpa-criteria-checklist\\.md"
+
+# Call-graph load routing: every listed phase agent must carry the canonical Follow
+# sentence so models load phase-protocol-detail (neighbors / call graph / graphify walk).
+FOLLOW_SENTENCE='Follow skills/engineer-review/references/phase-protocol.md and phase-protocol-detail.md.'
+FOLLOW_AGENTS=(
+  agents/csp-review-patterns.md
+  agents/csp-review-deadcode.md
+  agents/csp-review-simplify.md
+  agents/csp-review-performance.md
+  agents/csp-review-security.md
+  agents/csp-review-figma-markup.md
+  agents/csp-review-cross-repo.md
+  agents/csp-review-architecture.md
+)
+for path in "${FOLLOW_AGENTS[@]}"; do
+  if grep -F -q "$FOLLOW_SENTENCE" "$ROOT/$path"; then
+    echo "OK   follow_sentence_${path##*/}"
+  else
+    echo "FAIL follow_sentence_${path##*/}: exact Follow sentence missing" >&2
+    fail=1
+  fi
+done
+
+# Dispatch hardening: parent Task prompts must require loading phase-protocol-detail.
+# engineer-reviewer: need both "Task prompt" and "phase-protocol-detail" (weak
+# parenthetical alone is insufficient — it already contained the detail path).
+assert_grep orch_dispatch_task_prompt "$ORCH" "Task prompt"
+assert_grep orch_dispatch_detail "$ORCH" "phase-protocol-detail"
+if grep -E -q "Task prompt" "$ROOT/$ORCH" && grep -E -q "phase-protocol-detail" "$ROOT/$ORCH"; then
+  echo "OK   orch_dispatch_task_prompt_and_detail"
+else
+  echo "FAIL orch_dispatch_task_prompt_and_detail: need Task prompt + phase-protocol-detail" >&2
+  fail=1
+fi
+
+PR_REV="agents/csp-pr-reviewer.md"
+MULTI="agents/csp-multi-repo-supervisor.md"
+assert_file "$PR_REV"
+assert_file "$MULTI"
+assert_grep pr_dispatch_detail "$PR_REV" "phase-protocol-detail"
+assert_grep multi_cross_repo_detail "$MULTI" "phase-protocol-detail"
 
 if [[ "$fail" -ne 0 ]]; then
   echo "SOME TESTS FAILED" >&2

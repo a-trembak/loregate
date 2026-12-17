@@ -38,7 +38,7 @@ When the diff renames or prefixes kit slash commands / agents, or edits `docs/su
 
 - Prefixed agent ids must appear in Mermaid and pipeline-canvas labels (**P1**).
 - Skill folders and skill `name:` fields stay unprefixed (**P2**).
-- Never write ``Skill `/…`` `` — distinguish skill `finish-plan` from slash command `/csp-finish-plan` (or the kit's current command spelling) (**P3**).
+- Never write ``Skill `/…`` `` — distinguish skill `finish-plan` from slash command `/lgt-finish-plan` (legacy `/csp-finish-plan`) (**P3**).
 - Harness / health checks that open `skills/<name>/SKILL.md` keep unprefixed skill directory names (**P4**).
 
 ## Traceability check (when a tech spec exists)
@@ -47,9 +47,10 @@ If a tech spec or AC trace exists for this diff (`tech_spec_path` from the orche
 
 ## Output
 
+Follow skills/engineer-review/references/phase-protocol.md and phase-protocol-detail.md.
 `phase`: `"patterns"`. Include `severity` on every item. Prefer clarification when a "violation" might be an intentional new convention. Traceability mismatches are always `clarify`, regardless of how confident the phase is.
 
 
 ## Evidence
 
-Mandatory fields per `phase-protocol.md` + `evidence-gate.md` (path, lines, snippet, context; clarify `options`).
+Mandatory fields per `phase-protocol.md` + `evidence-gate.md` (path, lines, snippet, context; clarify `question`, `what`, `when_shows`, `options`). Return full evidence in the Task JSON — never truncate or keep the real write-up only inside the subagent.
