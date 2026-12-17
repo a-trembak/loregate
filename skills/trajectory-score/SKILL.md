@@ -65,10 +65,11 @@ Continue the existing stop (wait for pasted text, wait for the human's already-c
 
 Path: `.cursor/gates/trajectory-run/session-full.json`, `session-fast.json`, or `session-issue.json`.
 
-1. **Init once** at pipeline start with the matching end-to-end case input (`full-happy-path`, `fast-skips-plan-layer`, `issue-happy-path`). Use the case's exact invocation (`/lgt-start-task PROJ-1`, `/lgt-start-task --fast PROJ-1`, `/lgt-start-issue-task PROJ-1`) — not the live ticket key.
-2. **Append** after every named stage, artifact, or human gate on that path (`record stage` / `record artifact` / `record gate`). Do not re-init.
+1. **Init once** at pipeline start with the matching end-to-end case input (`full-happy-path`, `fast-skips-plan-layer`, `issue-happy-path`). Use the case's **exact** invocation string byte-for-byte (`/lgt-start-task PROJ-1`, `/lgt-start-task --fast PROJ-1`, `/lgt-start-issue-task PROJ-1`) — not the live ticket key, and not a reordered flag (`/lgt-start-task PROJ-1 --fast` **fails** `fast-skips-plan-layer`).
+2. **Append** after every named stage, artifact, or human gate on that path (`record stage` / `record artifact` / `record gate`). Do not re-init. After engineer-review settles, record artifact `report` / `engineer-review` (evidence-gated) before continuing to commit / create-pr.
 3. **Score** at `create-pr` after Pipeline finale was asked and an OPEN draft exists — in addition to the slice `create-pr-draft-never-merge` / `create-pr-draft-never-merge-no-jira` ledger. Missing session ledger → skip the end-to-end score only.
-4. Init `session-issue` only when `jira_class` is `bug` (matches `issue-happy-path`). Explicit `/lgt-start-issue-task` on a Story/Task (`jira_class` feature) scores the slice `start-issue-story-stays-issue` instead.
+4. **Never score** a session ledger when artifact `github` / `draft-pull-request` is missing, when `record end` would set `pull_request` to `absent`, or when `review_report` would be `absent` while the case expects `evidence-gated`. Skip the session score in one full sentence instead of inventing a PASS.
+5. Init `session-issue` only when `jira_class` is `bug` (matches `issue-happy-path`). Explicit `/lgt-start-issue-task` on a Story/Task (`jira_class` feature) scores the slice `start-issue-story-stays-issue` instead.
 
 A dishonest agent can still write a canned PASS ledger. First slice is orchestrator-appended records, not a chat parser.
 
@@ -82,4 +83,6 @@ When a wired stop names a case, open **only** that row in [`references/slice-cas
 - Do not jump to overnight unsupervised loops (Eledath 7) or agent-to-agent teams without an orchestrator (Eledath 8).
 - Do not copy `evals/` into consumer apps (`lgt install` never copies it).
 - Missing kit/ledger → skip score; do not invent Jira `In Progress`.
+- Never score `session-fast.json` / `session-full.json` / `session-issue.json` without an observed OPEN draft and a recorded `draft-pull-request` artifact; never leave `review_report` / `pull_request` as `absent` when the golden end expects `evidence-gated` / `draft`.
+- Init invocations must match the golden case string exactly (flag order included).
 - `evals/` is kit-only. Dogfood does not require live `/lgt-start-task` inside kit continuous integration.
