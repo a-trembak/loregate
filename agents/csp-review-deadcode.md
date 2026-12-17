@@ -27,6 +27,16 @@ When graphify is available (`graphify_available` or detect per `skills/engineer-
 
 Do not delete code that may be used via reflection, DI config, dynamic imports, or framework entrypoints without evidence — send those to `clarify`.
 
+
+
+## Config main call sites (conditional)
+
+When the diff adds or edits production application config keys / `@ConfigurationProperties`
+fields, **or** a clarification claims a key is unused / only in tests: **open the full checklist**
+`skills/engineer-review/references/config-main-call-site-checklist.md` and apply **CS1**.
+Coverage must note `config_main_call_sites: pass|fail|skipped|n/a` when this trigger applies.
+Companion rule: `rules/tests-independent-of-production.mdc`.
+
 ## Output
 
 Follow skills/engineer-review/references/phase-protocol.md and phase-protocol-detail.md.

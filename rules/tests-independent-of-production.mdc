@@ -29,6 +29,10 @@ local config.
 5. **Reviewer signal:** if a human says a YAML key or property is “only in
    tests,” treat that as **must-fix** — prove a main-code call site, or delete
    the dead production surface. Do not answer with “the binder test covers it.”
+6. **Shipped keys:** every key present in production application config must
+   have a main-code reader on a product path. Engineer-review gate **CS1**
+   (`skills/engineer-review/references/config-main-call-site-checklist.md`).
+   Test-profile YAML under `src/test` is out of scope for this bullet.
 
 ## Allowed
 
@@ -42,6 +46,8 @@ local config.
 
 - `implementation-critic` / engineer-review: production property or code that
   exists only for tests → `must-fix`.
+- Engineer-review phases `deadcode` / `architecture` / `logic`: when config
+  keys are in the diff, open **CS1** and record `config_main_call_sites`.
 - Do not ship a plan that documents “leave the YAML for the properties test.”
 
 Violating “tests need this knob in production” without a product call site is a

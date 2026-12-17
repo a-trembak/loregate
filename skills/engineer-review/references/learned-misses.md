@@ -550,3 +550,36 @@ source: teach-review
 Mechanism: review accepts a laid-out WebView inside ScrollView because the page renders. On device the outer scroller owns the pan, so long HTML never moves. Structural tests that only assert a WebView exists miss the ancestor.
 
 Required check: [rn-nested-scroll-checklist.md](rn-nested-scroll-checklist.md) **W1**.
+
+---
+
+### `miss_config-keys-without-main-call-sites`
+
+```yaml
+id: miss_config-keys-without-main-call-sites
+miss_class: config-keys-without-main-call-sites
+triggers:
+  - application.yml | application-*.yml | @ConfigurationProperties
+  - cache-ttl | timeout | max-body | allowed-*-hosts | feature flag key
+  - only in tests | binder test | unused property
+phases: [deadcode, architecture, logic]
+gate: CS1
+rule_one_liner: >-
+  Every production application-config key in the diff must have a main-code
+  call site on a product path; binder/fixture tests alone are not enough —
+  wire it or delete the key.
+anti_pattern: >-
+  Shipping YAML or @ConfigurationProperties fields that only binder tests
+  assert, while runtime code ignores the getter or hardcodes the same value.
+hits: 1
+last_seen: 2026-12-07
+source: teach-review
+```
+
+Mechanism: reviewers and writers treat a properties binder test as proof a
+knob is “used,” so dead or test-only config survives in production YAML.
+Always-on rule `tests-independent-of-production` states the policy; this gate
+forces a call-site map during engineer-review.
+
+Required check: [config-main-call-site-checklist.md](config-main-call-site-checklist.md) **CS1**.
+
